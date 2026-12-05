@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="약 5만 년 전부터 오늘까지, 같은 시대의 한반도와 세계를 지도와 함께 둘러봅니다.">
+<meta name="theme-color" content="#101d28">
+<title>겹의 역사 · 그때 세계는?</title>
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script defer src="assets/d3.min.js"></script>
+<script defer src="history.js"></script>
+<script defer src="cultures.js"></script>
+<script defer src="deep-time.js"></script>
+<script defer src="regional-history.js"></script>
+<script defer src="assets/paleo/sealevel.js"></script>
+<script defer src="ice-age.js"></script>
+<script defer src="northern-history.js"></script>
+<script defer src="history-review.js"></script>
+<script defer src="artifacts.js"></script>
+<script defer src="period-media.js"></script>
+<script defer src="period-media-world.js"></script>
+<script defer src="period-media-ui.js"></script>
+<script defer src="app.js"></script>
+<script defer src="assets/land.js"></script>
+<script defer src="assets/territories-index.js"></script>
+<script defer src="territory-labels.js"></script>
+<script defer src="territories.js"></script>
+<script defer src="relief.js"></script>
+<script defer src="paleo-map.js"></script>
+<script defer src="northern-map.js"></script>
+<script defer src="map.js"></script>
+</head>
+<body>
+<a class="skip" href="#scene">시대 탐색으로 이동</a>
+<header class="masthead">
+ <div class="header-inner">
+  <a href="#scene" class="brand"><img src="assets/mark.svg" width="34" height="34" alt=""><span>겹의 역사</span></a>
+  <nav class="header-tools" aria-label="탐색 도구">
+   <button type="button" id="open-search">검색</button>
+   <button type="button" id="open-trails">문화권 탐방</button>
+   <button type="button" id="open-saved">저장 <span id="saved-count" hidden></span></button>
+   <button type="button" id="open-sources">자료</button>
+  </nav>
+ </div>
+</header>
+<main class="atlas" id="scene">
+ <section class="scene-head" aria-labelledby="scene-title">
+  <div>
+   <p id="scene-date" class="scene-date"></p>
+   <h1 id="scene-title" tabindex="-1">그때 세계는?</h1>
+  </div>
+
+  <button type="button" id="return-world" hidden>세계 탐색으로</button>
+ </section>
+
+ <nav class="era-strip" id="era-strip" aria-label="앞뒤 시대">
+  <button type="button" id="prev" aria-label="이전 시대"></button>
+  <button type="button" id="open-chapters" aria-label="시대 선택 열기"></button>
+  <button type="button" id="next" aria-label="다음 시대"></button>
+ </nav>
+ <nav class="era-strip" id="trail-strip" aria-label="탐방 단계" hidden></nav>
+ <div class="scene-body">
+  <div class="map-frame" id="map-frame">
+   <section class="year-bar" id="year-bar" aria-label="연도 슬라이더">
+    <label for="year-slider" class="sr">지도와 기록의 연도</label>
+    <div class="time-controls">
+     <div class="year-stepper" aria-label="10년과 100년 단위로 이동">
+      <button type="button" data-year-step="-100" aria-label="100년 전">−100년</button>
+      <button type="button" data-year-step="-10" aria-label="10년 전">−10년</button>
+      <button type="button" id="open-year-field" aria-label="연도 직접 입력"></button>
+      <button type="button" data-year-step="10" aria-label="10년 뒤">+10년</button>
+      <button type="button" data-year-step="100" aria-label="100년 뒤">+100년</button>
+     </div>
+     <div class="time-modes" aria-label="시간 범위">
+      <button type="button" data-time-mode="fine" aria-pressed="true">연도</button>
+      <button type="button" data-time-mode="ice" aria-pressed="false" hidden>빙하기</button>
+      <button type="button" data-time-mode="wide" aria-pressed="false">전체 시대</button>
+     </div>
+    </div>
+    <input type="range" id="year-slider" step="1">
+    <div class="year-ticks" aria-hidden="true"><span id="range-start"></span><span id="range-mid"></span><span id="range-end"></span></div>
+   </section>
+   <section class="map-stage" aria-label="선택한 시대의 지도">
+    <nav class="region-shortcuts" aria-label="주요 지역">
+     <button type="button" data-focus-region="all" aria-pressed="true">세계</button>
+     <button type="button" data-focus-region="east" aria-pressed="false">동아시아</button>
+     <button type="button" id="open-gojoseon">고조선</button>
+     <button type="button" data-focus-region="west" aria-pressed="false">중동</button>
+     <button type="button" data-focus-region="med" aria-pressed="false">지중해</button>
+     <button type="button" id="open-regions">다른 지역</button>
+    </nav>
+    <div class="ice-tools" aria-label="주제별 탐방">
+     <button type="button" id="open-ice">인류의 이동</button>
+     <button type="button" id="open-buyeo">부여</button>
+     <button type="button" id="open-period-media" title="영화와 드라마의 배경 둘러보기">시대극</button>
+     <div id="northern-controls" hidden>
+      <button type="button" id="northern-view" title="고조선·부여 지도 해석 고르기">추정 영토</button>
+      <span id="northern-key"></span>
+     </div>
+     <div id="ice-controls" hidden>
+      <button type="button" id="ice-places">같은 해, 다른 곳</button>
+      <button type="button" id="ice-coast" aria-pressed="true">빙하기 해안</button>
+      <button type="button" id="ice-routes" aria-pressed="true">이동 경로</button>
+      <p id="ice-map-status" aria-live="polite"></p>
+     </div>
+    </div>
+    <div class="map-top">
+     <span id="map-label">같은 시기의 세계</span>
+     <div class="map-view-controls">
+      <div class="segmented" aria-label="지도 보기">
+       <button type="button" data-map-mode="globe" aria-pressed="true">3D 지형</button>
+       <button type="button" data-map-mode="flat" aria-pressed="false">평면</button>
+      </div>
+     </div>
+    </div>
+    <section id="media-journey" class="media-journey" aria-label="작품으로 훑는 역사" hidden></section>
+    <canvas id="relief" aria-hidden="true"></canvas>
+    <canvas id="map" tabindex="0" aria-label="역사 지도. 끌거나 방향키로 이동합니다. 휠, 두 손가락 또는 플러스와 마이너스로 확대하거나 축소할 수 있습니다. 색 영역을 누르면 영토의 이름이 표시됩니다. 고조선과 부여의 문명권 지도에서는 중심지와 교류를 누를 수 있습니다."></canvas>
+    <div class="map-bottom">
+     <div class="map-info">
+      <button type="button" id="toggle-territories" aria-pressed="true">영토</button>
+      <button type="button" id="territory-density" aria-pressed="false">주요 영토</button>
+      <span id="territory-status" title="세계 지도 경계 자료의 기준 연도">경계 자료 불러오는 중</span>
+     </div>
+     <button type="button" id="toggle-records" aria-controls="compare" aria-expanded="false">기록 보기</button>
+     <span class="map-gesture" aria-hidden="true"><span class="mouse-gesture">휠로 확대</span><span class="touch-gesture">두 손가락으로 확대</span></span>
+     <div class="map-controls">
+      <button type="button" id="spin" aria-pressed="false">자동 회전</button>
+      <button type="button" id="zoom-out" aria-label="지도 축소">−</button>
+      <button type="button" id="zoom-in" aria-label="지도 확대">+</button>
+      <button type="button" id="map-reset">처음 보기</button>
+     </div>
+    </div>
+    <div id="territory-popover" class="territory-popover" hidden>
+     <strong id="territory-name"></strong><span id="territory-year"></span>
+     <div id="territory-photo"></div>
+     <button type="button" id="close-territory" aria-label="영토 정보 닫기">×</button>
+    </div>
+    <div id="map-record-popover" class="territory-popover map-record-popover" hidden>
+     <strong id="map-record-title"></strong><span id="map-record-meta"></span>
+     <button type="button" id="dismiss-map-record" aria-label="기록 미리보기 닫기">×</button>
+     <div id="map-record-photo"></div>
+     <div class="map-record-actions"><button type="button" id="open-map-record">기록 읽기</button><span id="map-record-media"></span></div>
+    </div>
+   </section>
+  </div>
+
+  <section class="compare" id="compare" hidden aria-labelledby="compare-title">
+   <div class="compare-head">
+    <h2 id="compare-title">이 무렵의 기록</h2>
+    <button type="button" id="close-records" aria-label="기록 닫기">×</button>
+
+   </div>
+   <div id="compare-cards"></div>
+   <section id="inline-detail" class="inline-detail" tabindex="-1" aria-label="선택한 역사 기록" hidden></section>
+   <div id="compare-more" class="compare-more"></div>
+  </section>
+ </div>
+
+ <p id="announcement" class="sr" aria-live="polite"></p>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-title">
+ <div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" id="close" aria-label="닫기">×</button></div>
+ <div id="dialog-body"></div>
+</dialog>
+<noscript><p>지도와 시대 비교를 보려면 JavaScript를 켜 주세요.</p></noscript>
+</body>
+</html>

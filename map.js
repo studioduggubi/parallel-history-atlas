@@ -1,0 +1,454 @@
+const canvas = $('#map');
+const context = canvas.getContext('2d');
+const graticule = d3.geoGraticule10();
+const sphere = {type:'Sphere'};
+const mapState = {mode:'globe',lon:52,lat:28,scale:1,spin:false};
+const flatRaw = d3.geoNaturalEarth1Raw;
+const flatBounds = d3.geoPath(d3.geoNaturalEarth1().scale(1)).bounds(sphere);
+const flatSize = [flatBounds[1][0]-flatBounds[0][0],flatBounds[1][1]-flatBounds[0][1]];
+const radians = Math.PI/180;
+const fingers = new Map();
+const maxMapScale = 16;
+let isDragging = false;
+let travel = 0;
+let mapWidth=0,mapHeight=0,mapFrame=0,mapPoints=[],mapLines=[];
+let gojoseonMapPoints=[];
+let spinFrame=0,spinLast=0,screenProjection=null,expandedRecord=null;
+function locationOf(eventId) {
+ const event=byId.get(eventId);
+ return places[eventId] || hubs[event.region];
+}
+function scheduleMap(){if(!mapFrame)mapFrame=requestAnimationFrame(drawMap);}
+function mapProjection(){
+ const flat=mapState.mode==='flat';
+ const projection=flat?d3.geoNaturalEarth1():d3.geoOrthographic().clipAngle(90);
+ const padding=mapWidth<690?25:54;
+ if(flat){
+  const [width,height]=flatSize;
+  const portrait=mapWidth<690&&mapHeight>mapWidth*.75;
+  const fill=portrait?1.5:1;
+  projection.scale(Math.min((mapWidth-18)*fill/width,(mapHeight-padding)/height)*mapState.scale);
+  projection.rotate([-mapState.lon,0]).center([0,mapState.lat]);
+ }else{
+  const portrait=mapWidth<690&&mapHeight>mapWidth*1.3;
+  const fill=portrait&&state.focus==='all'&&!stopAt()?1.2:1;
+  projection.scale(Math.min((mapWidth-14)*fill,mapHeight-padding)*mapState.scale/2);
+  projection.rotate([-mapState.lon,-mapState.lat]);
+ }
+ return projection.translate([mapWidth/2,mapHeight/2]).precision(.65)
+  .clipExtent([[0,0],[mapWidth,mapHeight]]);
+}
+function drawMap(){
+ mapFrame=0;
+ if(!mapWidth||!mapHeight)return;
+ const flat=mapState.mode==='flat';
+ const projection=mapProjection();
+ screenProjection=projection;
+ const path=d3.geoPath(projection,context);
+ const isRelief=!flat&&relief?.ready;
+ if(isRelief)relief.paint(mapWidth,mapHeight,projection.scale(),mapState.lon,mapState.lat);
+ terrainCanvas.hidden=!isRelief;
+ context.clearRect(0,0,mapWidth,mapHeight);
+ function draw(shape,fill,stroke,width=1){
+  context.beginPath();path(shape);
+  if(fill){context.fillStyle=fill;context.fill();}
+  if(stroke){context.strokeStyle=stroke;context.lineWidth=width;context.stroke();}
+ }
+ const ocean=context.createRadialGradient(mapWidth*.43,mapHeight*.38,10,mapWidth*.49,mapHeight*.5,Math.min(mapWidth,mapHeight)*.53);
+ ocean.addColorStop(0,'#345663');ocean.addColorStop(1,'#23434e');
+ if(!isRelief){
+  draw(sphere,ocean,'#7b9696',1.1);
+  draw(land,'#acae9c','#a3a494',.6);
+ }
+ const ice=iceActive();
+ if(ice)paintPaleoCoast(draw);
+ const regionalLayers=state.northernView!=='atlas'&&territoryState.on?northernLayers():[];
+ const polities=ice?[]:mapTerritories();
+ const showRegionalMap=regionalLayers.length>0;
+ if(polities.length){
+  for(const entry of polities){
+   context.globalAlpha=showRegionalMap?.29:isRelief?.58:1;
+   draw(entry.geometry,entry.color,isRelief?'#e4dcc0':'#283f3e',.65);
+  }
+  context.globalAlpha=1;
+  const selected=territoryState.selected;
+  if(selected)draw(selected.geometry,null,'#fff7d6',2);
+ }
+ if(!isRelief&&mapState.scale<2.6)draw(graticule,null,'#e2ece22b',.65);
+ const front=point=>flat||d3.geoDistance(point,[mapState.lon,mapState.lat])<Math.PI/2;
+ const spotlight=byId.get(state.id);
+ const iceRecord=spotlight&&spotlight.id==='glacial-europe';
+ const {rows,currentRoutes}=ice&&!iceRecord?{rows:[],currentRoutes:[]}:visibleMapContent();
+ const markers=rows.filter(row=>!showRegionalMap||row.key!=='kr').map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
+  .filter(({row,geo})=>geo&&front(geo)&&(state.focus==='all'||stopAt()||row.key==='kr'||row.event?.id===state.id||d3.geoDistance(focusRegion().center,geo)<=.7));
+ drawMapLabels(polities,projection,front,markers.map(({geo})=>projection(geo)));
+ gojoseonMapPoints=showRegionalMap?[]:drawGojoseon(projection,front,polities);
+ drawNorthernMap(draw,projection,front,regionalLayers);
+
+ mapLines=[];mapPoints=[];
+ if(ice)paintIceRoutes(draw,projection,front);
+ for(const {route:[,a,b,kind],index} of currentRoutes){
+  const coords=[locationOf(a),locationOf(b)];
+  context.setLineDash(kind==='exchange'?[5,3]:kind==='conflict'?[2,4]:[]);
+  draw({type:'LineString',coordinates:coords},null,relations[kind][1],2.3);
+  context.setLineDash([]);
+  const interpolate=d3.geoInterpolate(...coords);
+  for(let i=0;i<=20;i++){
+   const point=interpolate(i/20);
+   if(front(point)) mapLines.push([projection(point),index]);
+  }
+ }
+ for(const {row,geo} of markers){
+  const id=rowId(row);
+  const [x,y]=projection(geo);
+  if(x<0||x>mapWidth||y<0||y>mapHeight)continue;
+  const selected=id===state.detail||row.key==='tour';
+  const korean=row.key==='kr';
+  if(selected){
+   context.beginPath();context.arc(x,y,15,0,Math.PI*2);
+   context.fillStyle=korean?'#ace4d171':'#f8cf8871';context.fill();
+  }
+  context.beginPath();context.arc(x,y,10,0,Math.PI*2);
+  context.fillStyle=korean?'#b7e7d6':'#f5d29d';context.fill();
+  context.strokeStyle='#233c42';context.lineWidth=1.5;context.stroke();
+  context.font='800 12px sans-serif';context.textBaseline='middle';context.textAlign='center';
+  context.fillStyle='#23343c';context.fillText(row.badge||'•',x,y+.5);
+  if(row.label){
+   context.font='750 13px sans-serif';
+   context.textAlign='left';
+   context.lineWidth=3.5;
+   context.strokeStyle='#21353d';
+   context.strokeText(row.label,x+14,y);
+   context.fillStyle='#fff7e8';
+   context.fillText(row.label,x+14,y);
+  }
+  mapPoints.push({x,y,id});
+ }
+}
+function drawGojoseon(projection,front,polities){
+ if(state.year<-500||state.year>-109||state.tour||!territoryState.on)return [];
+ if(!['east','all'].includes(state.focus))return [];
+ const polity=polities.find(entry=>entry.name==='Gojoseon');
+ const points=polity?[[125.75,39.03]]:[[122.55,41.18],[125.75,39.03]];
+ const placed=[];
+ for(const [index,geo] of points.entries()){
+  if(!front(geo))continue;
+  const [x,y]=projection(geo);
+  if(x<8||x>mapWidth-8||y<10||y>mapHeight-10)continue;
+  if(!polity){
+   context.beginPath();
+   context.arc(x,y,mapState.scale>2?10:6,0,Math.PI*2);
+   context.setLineDash([3,2]);
+   context.strokeStyle='#f9df9d';
+   context.lineWidth=1.6;
+   context.stroke();
+   context.setLineDash([]);
+  }
+  if(index===points.length-1||mapState.scale>2){
+   const label=polity?'고조선':index===0?'요동 · 관련 지역':'고조선 · 평양 일대';
+   context.textAlign='right';
+   context.textBaseline='middle';
+   context.font='800 14px sans-serif';
+   context.strokeStyle='#172d32';
+   context.lineWidth=4;
+   context.strokeText(label,x-12,y+18);
+   context.fillStyle='#ffe7a9';
+   context.fillText(label,x-12,y+18);
+   placed.push([x-29,y+18]);
+  }
+  if(!polity)placed.push([x,y]);
+ }
+ return placed;
+}
+function resizeMap() {
+ const rect=canvas.getBoundingClientRect();
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ mapWidth=rect.width;mapHeight=rect.height;
+ canvas.width=Math.round(mapWidth*dpr);canvas.height=Math.round(mapHeight*dpr);
+ context.setTransform(dpr,0,0,dpr,0,0);scheduleMap();
+}
+const clamp=(value,lower,upper)=>Math.max(lower,Math.min(upper,value));
+const wrapLongitude=lon=>((lon+180)%360+360)%360-180;
+const screenCenter=()=>[mapWidth/2,mapHeight/2];
+function relativePoint(event){
+ const rect=canvas.getBoundingClientRect();
+ return [event.clientX-rect.left,event.clientY-rect.top];
+}
+function between([x,y],[u,v]){
+ return {center:[(x+u)/2,(y+v)/2],distance:Math.hypot(x-u,y-v)};
+}
+function mapGeoAt(projection,position){
+ const geo=projection.invert(position);
+ if(!geo?.every(Number.isFinite))return null;
+ const pixel=projection(geo);
+ if(Math.hypot(pixel[0]-position[0],pixel[1]-position[1])>2)return null;
+ if(mapState.mode==='globe'&&d3.geoDistance(geo,[mapState.lon,mapState.lat])>Math.PI/2)return null;
+ return geo;
+}
+function moveCamera(lon,lat){
+ mapState.lon=wrapLongitude(lon);
+ mapState.lat=clamp(lat,-86,86);
+}
+function anchorCamera(geo,point,scale){
+ const [cx,cy]=screenCenter();
+ const [x,y]=[(point[0]-cx)/scale,(cy-point[1])/scale];
+ const [lon,lat]=geo;
+ const phi=lat*radians;
+ if(mapState.mode==='flat'){
+  const rawY=flatRaw(0,phi)[1];
+  const maxY=flatRaw(0,86*radians)[1];
+  const relativeLon=flatRaw.invert(x,rawY)[0]/radians;
+  const centerLat=flatRaw.invert(0,clamp(rawY-y,-maxY,maxY))[1]/radians;
+  moveCamera(lon-relativeLon,centerLat);
+  return;
+ }
+ const cosPhi=Math.cos(phi);
+ if(Math.abs(x)>=cosPhi)return;
+ const relLon=Math.asin(x/cosPhi);
+ const radial=Math.hypot(Math.sin(phi),cosPhi*Math.cos(relLon));
+ if(Math.abs(y)>=radial)return;
+ const centerLat=Math.atan2(Math.sin(phi),cosPhi*Math.cos(relLon))-Math.asin(y/radial);
+ moveCamera(lon-relLon/radians,centerLat/radians);
+}
+function changeMap(from,to,factor=1){
+ const before=mapProjection();
+ const anchor=mapGeoAt(before,from);
+ const scale=clamp(mapState.scale*factor,.55,maxMapScale);
+ if(scale===mapState.scale&&from[0]===to[0]&&from[1]===to[1])return;
+ mapState.scale=scale;
+ const pixelsPerRadian=mapProjection().scale();
+ if(anchor&&(mapState.mode==='flat'||factor!==1)){
+  anchorCamera(anchor,to,pixelsPerRadian);
+ }else{
+  const dx=(to[0]-from[0])/pixelsPerRadian/radians;
+  const dy=(to[1]-from[1])/pixelsPerRadian/radians;
+  moveCamera(mapState.lon-dx,mapState.lat+dy);
+ }
+ scheduleMap();
+}
+function zoom(factor,point=screenCenter()){
+ toggleSpin(false);
+ changeMap(point,point,factor);
+}
+function spin(time){
+ if(!mapState.spin){spinFrame=0;spinLast=0;return;}
+ if(spinLast&&!fingers.size&&!dialog.open&&mapState.mode==='globe'){
+  moveCamera(mapState.lon+Math.min(time-spinLast,80)*.016,mapState.lat);
+  scheduleMap();
+ }
+ spinLast=time;spinFrame=requestAnimationFrame(spin);
+}
+function toggleSpin(enabled){
+ mapState.spin=enabled;$('#spin').setAttribute('aria-pressed',enabled);
+ $('#spin').textContent=enabled?'회전 멈춤':'자동 회전';
+ if(enabled&&!spinFrame)spinFrame=requestAnimationFrame(spin);
+}
+function pick(event){
+ const [x,y]=relativePoint(event);
+ const distance=([xx,yy])=>Math.hypot(xx-x,yy-y);
+ const hit=mapPoints.map(p=>({p,distance:distance([p.x,p.y])})).filter(p=>p.distance<12).sort((a,b)=>a.distance-b.distance)[0];
+ if(iceActive()){
+  if(hit){showExpandedRecord(hit.p.id);return;}
+  pickIceFeature(distance);
+  return;
+ }
+ if(pickNorthernFeature(x,y)){
+  closeTerritory();
+  hideExpandedRecord();
+  return;
+ }
+ if(gojoseonMapPoints.some(point=>distance(point)<13)){
+  closeTerritory();
+  hideExpandedRecord();
+  northernSeriesGuide('gojoseon');
+  return;
+ }
+
+ if(hit) {
+  closeTerritory();
+  showExpandedRecord(hit.p.id);
+  return;
+ }
+ const route=mapLines.map(([point,index])=>({index,distance:distance(point)})).filter(p=>p.distance<9).sort((a,b)=>a.distance-b.distance)[0];
+ if(route){
+  closeTerritory();
+  hideExpandedRecord();
+  showRoute(route.index);
+  return;
+ }
+ hideExpandedRecord();
+ const geo=screenProjection&&mapGeoAt(screenProjection,[x,y]);
+ if(!territoryState.panel||!geo){closeTerritory();return;}
+ const territory=mapTerritories().findLast(entry=>d3.geoContains(entry.geometry,geo));
+ if(territory)showTerritory(territory);
+ else closeTerritory();
+}
+canvas.addEventListener('pointerdown',event=>{
+ if(event.pointerType!=='touch'&&event.button!==0)return;
+ if(fingers.size>=2)return;
+ if(!fingers.size){
+  travel=0;
+  isDragging=false;
+ }
+ fingers.set(event.pointerId,relativePoint(event));
+ canvas.setPointerCapture(event.pointerId);
+ if(fingers.size===2)isDragging=true;
+ canvas.classList.add('dragging');
+ toggleSpin(false);
+});
+window.addEventListener('pointermove',event=>{
+ const previous=fingers.get(event.pointerId);
+ if(!previous)return;
+ const current=relativePoint(event);
+ const other=[...fingers].find(([id])=>id!==event.pointerId)?.[1];
+ fingers.set(event.pointerId,current);
+ if(other){
+  const before=between(previous,other),after=between(current,other);
+  if(before.distance>1)changeMap(before.center,after.center,after.distance/before.distance);
+  return;
+ }
+ travel+=Math.hypot(current[0]-previous[0],current[1]-previous[1]);
+ if(travel>4)isDragging=true;
+ if(isDragging)changeMap(previous,current);
+});
+function finishGesture(event){
+ if(!fingers.has(event.pointerId))return;
+ if(event.type==='pointerup'&&!isDragging&&fingers.size===1)pick(event);
+ fingers.delete(event.pointerId);
+ if(!fingers.size)canvas.classList.remove('dragging');
+}
+for(const type of ['pointerup','pointercancel']){
+ window.addEventListener(type,finishGesture);
+}
+canvas.addEventListener('lostpointercapture',event=>{
+ if(!event.buttons)finishGesture(event);
+});
+canvas.addEventListener('wheel',event=>{
+ if(!event.deltaY&&!event.deltaX)return;
+ event.preventDefault();
+ const unit=[1,18,mapHeight][event.deltaMode]||1;
+ if(!event.ctrlKey&&Math.abs(event.deltaX)>Math.abs(event.deltaY)){
+  const point=relativePoint(event);
+  toggleSpin(false);
+  changeMap(point,[point[0]-event.deltaX*unit,point[1]]);
+  return;
+ }
+ const pixels=event.deltaY*unit;
+ zoom(Math.exp(-clamp(pixels,-250,250)*.0031),relativePoint(event));
+},{passive:false});
+canvas.addEventListener('dblclick',event=>zoom(event.shiftKey?1/1.65:1.65,relativePoint(event)));
+canvas.addEventListener('keydown',event=>{
+ const directions={ArrowLeft:[48,0],ArrowRight:[-48,0],ArrowUp:[0,48],ArrowDown:[0,-48]};
+ const direction=directions[event.key];
+ if(direction){
+  event.preventDefault();
+  const center=screenCenter();
+  toggleSpin(false);
+  changeMap(center,[center[0]+direction[0],center[1]+direction[1]]);
+ }else if(event.key==='+'||event.key==='='){
+  event.preventDefault();
+  zoom(1.25);
+ }else if(event.key==='-'){
+  event.preventDefault();
+  zoom(1/1.25);
+ }else if(event.key==='0'){
+  event.preventDefault();
+  $('#map-reset').click();
+ }
+});
+document.querySelectorAll('[data-map-mode]').forEach(button=>button.onclick=()=>{
+ if(mapState.mode===button.dataset.mapMode)return;
+ mapState.mode=button.dataset.mapMode;
+ document.querySelectorAll('[data-map-mode]').forEach(b=>b.setAttribute('aria-pressed',b===button));
+ const flat=mapState.mode==='flat';
+ $('#spin').hidden=flat;
+ if(flat)toggleSpin(false);
+ closeTerritory();
+ hideExpandedRecord();
+ centerComparison();
+ scheduleMap();
+});
+$('#spin').onclick=()=>toggleSpin(!mapState.spin);
+$('#zoom-in').onclick=()=>zoom(1.35);
+$('#zoom-out').onclick=()=>zoom(1/1.35);
+function centerComparison(id){
+ const icePlace=iceActive()&&icePlaces[state.icePlace];
+ if(icePlace){
+  Object.assign(mapState,{lon:icePlace.lon,lat:icePlace.lat,scale:icePlace.scale});
+  return;
+ }
+ const stop=stopAt();
+ if(!id&&northernActive()&&(state.northernTopic||state.focus==='east')){
+  const early=state.year<-194;
+  const [lon,lat]=early?[122.2,40.1]:[123.8,42.6];
+  const scale=(early?5.3:4.65)*(mapState.mode==='flat'?1.38:1);
+  Object.assign(mapState,{lon,lat,scale});
+  return;
+ }
+ const row=id&&recordSet().find(item=>rowId(item)===id);
+ const focus=focusRegion();
+ const gojoseon=['goj','goj-early','wiman','goj-war','fallgo'].includes(state.id);
+ const [lon,lat]=stop?locationOf(stop.id):gojoseon?[125,39]:row?.event?locationOf(row.event.id):focus.center;
+ const zoom=stop?stop.zoom:gojoseon?3.4:focus.scale;
+ Object.assign(mapState,{lon,lat,scale:zoom});
+}
+$('#map-reset').onclick=()=>{centerComparison();toggleSpin(false);closeTerritory();hideExpandedRecord();scheduleMap();};
+$('#territory-density').onclick=()=>{
+ territoryState.dense=!territoryState.dense;
+ $('#territory-density').setAttribute('aria-pressed',territoryState.dense);
+ $('#territory-density').textContent=territoryState.dense?'영토 전체':'주요 영토';
+ closeTerritory();
+ scheduleMap();
+};
+$('#toggle-territories').onclick=()=>{
+ territoryState.on=!territoryState.on;
+ $('#toggle-territories').setAttribute('aria-pressed',territoryState.on);
+ refreshTerritories(true);
+ scheduleMap();
+};
+$('#close-territory').onclick=()=>{closeTerritory();canvas.focus({preventScroll:true});};
+function hideExpandedRecord(){
+ expandedRecord=null;
+ $('#map-record-popover').hidden=true;
+}
+function showExpandedRecord(id,{showPhoto=true}={}){
+ const row=visibleMapContent().rows.find(item=>rowId(item)===id);
+ if(!row)return;
+ expandedRecord=id;
+ $('#map-record-title').textContent=rowTitle(row);
+ $('#map-record-meta').textContent=row.key==='tour'?yearText(state.year):rowLabel(row);
+ $('#map-record-photo').innerHTML=showPhoto?renderArtifact(artifactByEvent[row.event?.id]):'';
+ $('#map-record-media').innerHTML=mediaEventButton(row.event?.id);
+ $('#map-record-popover').hidden=false;
+}
+$('#dismiss-map-record').onclick=hideExpandedRecord;
+$('#open-map-record').onclick=()=>{
+ if(!expandedRecord)return;
+ const id=expandedRecord;
+ hideExpandedRecord();
+ clickMapRecord(id);
+};
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!dialog.open){
+  closeTerritory();
+  hideExpandedRecord();
+  if(!$('#compare').hidden)setRecordPanel(false,true);
+ }
+});
+window.addEventListener('atlas:update',e=>{
+ refreshTerritories();
+ if(expandedRecord&&!visibleMapContent().rows.some(row=>rowId(row)===expandedRecord))hideExpandedRecord();
+ if(e.detail.center){
+  toggleSpin(false);
+  closeTerritory();
+  hideExpandedRecord();
+  if(e.detail.locate)centerComparison(e.detail.locate);
+  else if(stopAt()||iceActive()||!e.detail.focus)centerComparison(e.detail.focus);
+ }
+ scheduleMap();
+});
+if(!relief)$('[data-map-mode="globe"]').textContent='지구본';
+new ResizeObserver(resizeMap).observe(canvas);
+centerComparison();
+refreshTerritories(true);
+resizeMap();
