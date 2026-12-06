@@ -22,8 +22,32 @@ const koreanTerritoryNames = new Map(Object.entries({
  'United Kingdom':'영국', 'French Republic':'프랑스', 'Arab Republic of Egypt':'이집트',
  'Socialist Republic of Vietnam':'베트남', 'Republic of India':'인도'
 }));
+const warPalette={
+ central:'#ce835b',entente:'#75b5c7',axis:'#d77c61',allies:'#67aebf',soviet:'#b194cc',occupation:'#f3ab83'
+};
+const ww1Central=new Set(['German Empire','German Africa','Austria-Hungary','Ottoman Empire','Principality of Bulgaria']);
+const ww1Entente=new Set(['Kingdom of Great Britain','British Colonial Empire','British Africa','British Raj','French Third Republic','French Africa','French Indochina','Kingdom of Belgium','Belgian Congo','Serbs','Serbia','Russian Empire','Empire of Japan']);
+const ww2Axis=new Set(['Nazi Germany','Empire of Japan','Independent State of Croatia','Kingdom of Italy','Hungarian Republic','Kingdom of Romania','Principality of Bulgaria']);
+const ww2Allies=new Set(['Kingdom of Great Britain','British Africa','British Colonial Empire','British Raj','Canada','Commonwealth of Australia','French Third Republic','French Fourth Republic','Free French','Republic of China','Communist Party of China','Second Polish Republic','Netherlands','Dutch East Indies','Kingdom of Belgium','Belgian Congo','Kingdom of Norway','Kingdom of Greece','Yugoslav Partisans']);
+const warTerritoryLabels={
+ 'German Empire':'독일 제국','German Africa':'독일령 아프리카','Austria-Hungary':'오스트리아·헝가리 제국',
+ 'Serbs':'세르비아','Serbia':'세르비아','Russian Republic':'러시아 공화국','French Third Republic':'프랑스 제3공화국',
+ 'French Fourth Republic':'프랑스','Free French':'자유 프랑스','British Raj':'영국령 인도','Kingdom of Great Britain':'영국',
+ 'British Africa':'영국령 아프리카','British Colonial Empire':'영국 식민지','French Africa':'프랑스령 아프리카',
+ 'French Indochina':'프랑스령 인도차이나','Dutch East Indies':'네덜란드령 동인도','Kingdom of Italy':'이탈리아',
+ 'Hungarian Republic':'헝가리','Kingdom of Romania':'루마니아','Principality of Bulgaria':'불가리아',
+ 'Second Polish Republic':'폴란드 제2공화국','Nazi Germany':'나치 독일','Vichy France':'비시 프랑스',
+ 'Republic of China':'중화민국','Kingdom of Norway':'노르웨이','Kingdom of Belgium':'벨기에',
+ 'Mongolian People\'s Republic':'몽골 인민공화국','Republic of Finland':'핀란드','Czechoslovakia':'체코슬로바키아',
+ 'Western Allies in liberated Europe':'연합군이 해방한 서유럽','German-held Europe':'독일 점령·병합 지역','German-held Poland':'독일 점령·병합 지역 · 폴란드',
+ 'Soviet-held Poland':'소련 점령 지역 · 폴란드','Protectorate of Bohemia and Moravia':'독일 점령 · 보헤미아·모라바',
+ 'Japan under Allied occupation':'일본 · 연합국 점령','Japanese-held Asia':'일본군 점령 지역',
+ 'Korea south of 38':'38선 이남 · 미군 진주','Korea north of 38':'38선 이북 · 소련군 진주',
+ 'Germany under Allied occupation':'독일 · 연합국 분할 점령'
+};
 const territoryCache = new Map();
 for(const [name,label] of Object.entries(historicalKoreanNames))koreanTerritoryNames.set(name,label);
+for(const [name,label] of Object.entries(warTerritoryLabels))koreanTerritoryNames.set(name,label);
 const territoryState = {on:true, dense:false, wanted:null, panel:null, era:null, selected:null, timer:0};
 function territoryDate(year) {
  return year === 0 ? '기원전·서기 전환기' : yearText(year);
@@ -60,7 +84,8 @@ function showTerritory(entry) {
  $('#territory-year').textContent = territoryDate(territoryState.era) +
   (entry.name==='Gojoseon'?' 경계 추정 · 고조선 후기':' 경계');
  const photoId=artifactByPolity[entry.name];
- $('#territory-photo').innerHTML=renderArtifact(photoId);
+ if(activeWar())$('#territory-year').textContent=entry.note||territoryDate(territoryState.era)+' · 세력권 근사';
+ $('#territory-photo').innerHTML=renderArtifact(photoId)+(entry.source?sourceLink(sources[entry.source]):'');
  $('#territory-popover').hidden = false;
  scheduleMap();
 }
@@ -69,7 +94,7 @@ function applyTerritories(data, year) {
  territoryState.panel = readTerritoryPanel(data, year);
  territoryState.era = year;
  indicateTerritories(territoryDate(year) + ' 경계 자료');
- $('#territory-density').hidden=false;
+ $('#territory-density').hidden=Boolean(activeWar());
  scheduleMap();
 }
 function refreshTerritories(immediate = false) {
@@ -119,12 +144,72 @@ function refreshTerritories(immediate = false) {
  else territoryState.timer = setTimeout(loadPanel, 105);
 }
 
+function warEntry(name,coordinates,color,source,note,extra={}){
+ const geometry={type:'MultiPolygon',coordinates};
+ return {name,geometry,color,source,note,center:d3.geoCentroid(geometry),area:d3.geoArea(geometry)*6371**2,...extra};
+}
+const warPolityPriority=new Set([...ww1Central,...ww1Entente,...ww2Axis,...ww2Allies,'Union of Soviet Socialist Republics','United States of America','Vichy France']);
+function warColor(entry,year){
+ const {name}=entry;
+ if(warFocus.id==='1'){
+  if(ww1Central.has(name)&&!(name==='Principality of Bulgaria'&&year===1914)&&year!==1919)return warPalette.central;
+  if(ww1Entente.has(name)||name==='Kingdom of Italy'&&year>=1915||name==='United States of America'&&year>=1917)return warPalette.entente;
+ }else{
+  if(name==='Union of Soviet Socialist Republics')return year<1941?warPalette.soviet:warPalette.allies;
+  const earlier=year===1939&&name==='Kingdom of Italy'||year<1940&&['Hungarian Republic','Kingdom of Romania'].includes(name)||year<1941&&name==='Principality of Bulgaria';
+  const later=year>=1944&&name==='Kingdom of Italy'||year>=1945||year>=1944&&['Kingdom of Romania','Principality of Bulgaria'].includes(name);
+  if(ww2Axis.has(name)&&!earlier&&!later)return warPalette.axis;
+  if(ww2Allies.has(name)||name==='United States of America'&&year>=1941)return warPalette.allies;
+ }
+ return '#9b9a89';
+}
+let warPanelCache=null;
+function warPanel(panel,year){
+ const key=warFocus.id+'-'+year;
+ if(warPanelCache?.key===key&&warPanelCache.original===panel)return warPanelCache.entries;
+ const paint=(entry)=>({...entry,color:warColor(entry,year)});
+ const geo=warGeography[year];
+ let entries=panel.map(paint);
+ const after=[];
+ if(geo){
+  const replaced=new Set(year===1939?['Nazi Germany','Second Polish Republic']:['Nazi Germany','Empire of Japan']);
+  entries=entries.filter(entry=>!replaced.has(entry.name));
+  if(year===1939){
+   after.push(
+    warEntry('Nazi Germany',geo[0],warPalette.axis,'warPoland','1939년 · 독일 본토와 병합된 오스트리아의 근사 범위'),
+    warEntry('Protectorate of Bohemia and Moravia',geo[1],warPalette.occupation,'warPoland','1939년 3월 이후 · 독일 보호령', {occupied:true}),
+    warEntry('German-held Poland',geo[2],warPalette.occupation,'warPoland','1939년 가을 이후 · 분할 점령 추정', {occupied:true}),
+    warEntry('Soviet-held Poland',geo[3],warPalette.soviet,'warPoland','1939년 가을 이후 · 분할 점령 추정', {occupied:true})
+   );
+  }else{
+   after.push(
+    warEntry('Nazi Germany',geo[0],warPalette.axis,'warNazi',year+'년 · 독일 본토와 오스트리아의 근사 범위'),
+    warEntry('German-held Europe',geo[1],warPalette.occupation,'warNazi',year+'년 · 자료에 포함된 독일 점령·병합 지역', {occupied:true}),
+    warEntry('Empire of Japan',geo[2],warPalette.axis,'warPacific',year+'년 · 일본 제국의 1940년 기준 범위와 겹치는 부분'),
+    warEntry('Japanese-held Asia',geo[3],warPalette.occupation,'warPacific',year+'년 · 1940년 기준 범위 이후 추가로 넓어진 일본군 점령지', {occupied:true})
+   );
+   if(year===1944)after.unshift(warEntry('Western Allies in liberated Europe',geo[4],warPalette.allies,'warRhineland','1944년 말 · 연합군이 해방한 서유럽 일부의 개략 범위'));
+  }
+ }
+ if(year>=1945&&warFocus.id==='2'){
+  entries=entries.filter(entry=>entry.name!=='Empire of Japan');
+  after.push(...warPostwar.map(({name,coordinates,source,note,color='occupation'})=>
+   warEntry(name,coordinates,warPalette[color],source,year+'년 · '+note,{occupied:true})));
+ }
+ const prioritized=entries.filter(entry=>warPolityPriority.has(entry.name));
+ const remaining=entries.filter(entry=>!warPolityPriority.has(entry.name));
+ const result=[...remaining,...prioritized,...after.filter(entry=>entry.area>10)];
+
+ warPanelCache={key,original:panel,entries:result};
+ return result;
+}
 const featuredPolities = new Set(['Joseon','Goryeo','Goguryeo','Baekje','Silla','Balhae','Unified Silla','Gojoseon','Korean Empire',
  'Ottoman Empire','Ottoman Beylik','Byzantine Empire','Republic of Korea',"Democratic People's Republic of Korea",
  'Early Dynastic Period of Egypt','Sumerian City-States','Mamluk Sultanate','Republic of Turkey']);
 function mapTerritories(){
  const panel=territoryState.panel;
  if(!panel)return [];
+ if(activeWar())return warPanel(panel,territoryState.era);
  const customized=northernActive()&&state.northernView!=='atlas';
  const active=panel.filter(entry=>{
   if(entry.name==='Gojoseon')return state.year<=-109&&!customized;
@@ -171,9 +256,10 @@ function drawMapLabels(polities,projection,front,markers){
    if(mapState.scale>=item.min)label(item.name,item.point,true);
   }
  }
- const prominent=polities.filter(entry=>featuredPolities.has(entry.name));
- for(const entry of [...prominent,...polities.filter(entry=>!featuredPolities.has(entry.name))]){
-  if(entry.area<85000&&!featuredPolities.has(entry.name))continue;
+ const distinct=entry=>featuredPolities.has(entry.name)||Boolean(activeWar()&&(warPolityPriority.has(entry.name)||entry.occupied));
+ const prominent=polities.filter(distinct);
+ for(const entry of [...prominent,...polities.filter(entry=>!distinct(entry))]){
+  if(entry.area<85000&&!distinct(entry))continue;
   const name=koreanTerritoryNames.get(entry.name);
   if(!name||entry.name==='Gojoseon')continue;
   const point=projection(entry.center);

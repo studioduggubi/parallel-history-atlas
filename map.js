@@ -66,10 +66,13 @@ function drawMap(){
  const polities=ice?[]:mapTerritories();
  const showRegionalMap=regionalLayers.length>0;
  const regionalCloseup=showRegionalMap&&(state.focus==='east'||mapState.scale>=4);
+ const war=activeWar();
  if(polities.length){
   for(const entry of polities){
-   context.globalAlpha=regionalCloseup?.34:isRelief?.58:1;
-   draw(entry.geometry,entry.color,isRelief?'#e4dcc0':'#283f3e',.65);
+   context.globalAlpha=war?.80:regionalCloseup?.34:isRelief?.58:1;
+   if(entry.occupied)context.setLineDash([4,3]);
+   draw(entry.geometry,entry.color,entry.occupied?'#ffe3b2':isRelief?'#e4dcc0':'#283f3e',entry.occupied?1.45:.65);
+   if(entry.occupied)context.setLineDash([]);
   }
   context.globalAlpha=1;
   const selected=territoryState.selected;
@@ -387,6 +390,11 @@ function centerComparison(id){
   return;
  }
  const stop=stopAt();
+ if(!id&&activeWar()){
+  const [lon,lat,scale]=warTheaters[warFocus.theater].camera;
+  Object.assign(mapState,{lon,lat,scale:scale*(mapState.mode==='flat'?1.34:1)});
+  return;
+ }
  if(!id&&northernActive()&&(state.northernTopic||state.focus==='east')){
   const stage=northeastStages.balhae[0].from<=state.year
    ?northeastStageAt('balhae',state.year):northeastStageAt('goguryeo',state.year);
@@ -449,6 +457,7 @@ document.addEventListener('keydown',event=>{
 });
 window.addEventListener('atlas:update',e=>{
  refreshTerritories();
+ $('#territory-density').hidden=Boolean(activeWar())||!territoryState.panel;
  if(expandedRecord&&!visibleMapContent().rows.some(row=>rowId(row)===expandedRecord))hideExpandedRecord();
  if(e.detail.center){
   toggleSpin(false);

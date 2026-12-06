@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="약 5만 년 전부터 오늘까지, 같은 시대의 한반도와 세계를 지도와 함께 둘러봅니다.">
 <meta name="theme-color" content="#101d28">
-<title>겹의 역사 · 그때 세계는?</title>
-<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=17">
+<title>두꺼비 역사탐방</title>
+<meta property="og:title" content="두꺼비 역사탐방">
+<meta name="apple-mobile-web-app-title" content="두꺼비 역사탐방">
+<link rel="icon" href="favicon.ico?v=18" sizes="16x16 32x32 48x48 64x64" type="image/x-icon">
+<link rel="icon" href="assets/duggubi-globe.png?v=18" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=18" sizes="180x180">
+<link rel="stylesheet" href="style.css?v=18">
 <script defer src="assets/d3.min.js"></script>
 <script defer src="history.js"></script>
 <script defer src="cultures.js"></script>
@@ -22,22 +26,26 @@
 <script defer src="artifacts.js"></script>
 <script defer src="period-media.js"></script>
 <script defer src="period-media-world.js"></script>
-<script defer src="period-media-ui.js"></script>
-<script defer src="app.js?v=17"></script>
+<script defer src="world-wars.js?v=18"></script>
+<script defer src="world-war-media.js?v=18"></script>
+<script defer src="period-media-ui.js?v=18"></script>
+<script defer src="world-war-ui.js?v=18"></script>
+<script defer src="app.js?v=18"></script>
 <script defer src="assets/land.js"></script>
 <script defer src="assets/territories-index.js"></script>
 <script defer src="territory-labels.js"></script>
-<script defer src="territories.js?v=17"></script>
+<script defer src="assets/world-war-geography.js?v=18"></script>
+<script defer src="territories.js?v=18"></script>
 <script defer src="relief.js"></script>
 <script defer src="paleo-map.js"></script>
 <script defer src="northern-map.js?v=17"></script>
-<script defer src="map.js?v=17"></script>
+<script defer src="map.js?v=18"></script>
 </head>
 <body>
 <a class="skip" href="#scene">시대 탐색으로 이동</a>
 <header class="masthead">
  <div class="header-inner">
-  <a href="#scene" class="brand"><img src="assets/mark.svg" width="34" height="34" alt=""><span>겹의 역사</span></a>
+  <a href="#scene" class="brand"><img src="assets/duggubi-globe.png?v=18" width="34" height="34" alt=""><span>두꺼비 역사탐방</span></a>
   <nav class="header-tools" aria-label="탐색 도구">
    <button type="button" id="open-search">검색</button>
    <button type="button" id="open-trails">문화권 탐방</button>
@@ -50,7 +58,7 @@
  <section class="scene-head" aria-labelledby="scene-title">
   <div>
    <p id="scene-date" class="scene-date"></p>
-   <h1 id="scene-title" tabindex="-1">그때 세계는?</h1>
+   <h1 id="scene-title" tabindex="-1">두꺼비 역사탐방</h1>
   </div>
 
   <button type="button" id="return-world" hidden>세계 탐색으로</button>
@@ -67,17 +75,23 @@
    <section class="year-bar" id="year-bar" aria-label="연도 슬라이더">
     <label for="year-slider" class="sr">지도와 기록의 연도</label>
     <div class="time-controls">
-     <div class="year-stepper" aria-label="10년과 100년 단위로 이동">
+     <div class="year-stepper" aria-label="연도 간격으로 이동">
       <button type="button" data-year-step="-100" aria-label="100년 전">−100년</button>
       <button type="button" data-year-step="-10" aria-label="10년 전">−10년</button>
       <button type="button" id="open-year-field" aria-label="연도 직접 입력"></button>
       <button type="button" data-year-step="10" aria-label="10년 뒤">+10년</button>
       <button type="button" data-year-step="100" aria-label="100년 뒤">+100년</button>
      </div>
+     <div class="war-controls" id="war-controls" hidden aria-label="세계대전 전역">
+      <button type="button" data-war-theater="europe">유럽</button>
+      <button type="button" data-war-theater="africa">중동·아프리카</button>
+      <button type="button" data-war-theater="pacific">아시아·태평양</button>
+     </div>
      <div class="time-modes" aria-label="시간 범위">
       <button type="button" data-time-mode="fine" aria-pressed="true">연도</button>
       <button type="button" data-time-mode="ice" aria-pressed="false" hidden>빙하기</button>
       <button type="button" data-time-mode="wide" aria-pressed="false">전체 시대</button>
+      <button type="button" id="war-exit" hidden>탐방 끝내기</button>
      </div>
     </div>
     <input type="range" id="year-slider" step="1">
@@ -97,6 +111,8 @@
      <button type="button" id="open-buyeo">부여</button>
      <button type="button" id="open-northeast">고구려·발해</button>
      <button type="button" id="open-period-media" title="영화와 드라마의 배경 둘러보기">시대극</button>
+     <button type="button" id="open-wars">세계대전</button>
+     <span id="war-key" hidden></span>
      <div id="northern-controls" hidden>
       <button type="button" id="northern-view" title="고대 동북아 지도 해석 고르기">추정 영토</button>
       <span id="northern-key"></span>

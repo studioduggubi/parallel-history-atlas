@@ -490,3 +490,22 @@ body.touring .compare { top:154px; bottom:120px; }
 }
 
 .ice-tools #open-northeast { color:#b4e5ef; border-color:#5690a2; }
+
+.war-controls { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; }
+.war-controls [aria-pressed=true] { color:#17342b; background:#d9eddf; }
+.ice-tools #open-wars { color:#f5d4b3; border-color:#a47962; }
+.ice-tools #open-wars[aria-pressed=true] { color:#213d36; }
+.war-years { flex-wrap:wrap; }
+#war-key { background:var(--glass); color:#f5dcc5; border-radius:5px; font-size:.74rem; padding:4px 5px; }
+@media(max-width:690px) {
+ .year-bar:has(#war-controls:not([hidden])) .time-controls { display:grid; grid-template-columns:1fr auto; gap:4px; }
+ .year-bar:has(#war-controls:not([hidden])) .time-modes [data-time-mode] { display:none; }
+ .year-bar:has(#war-controls:not([hidden])) .year-stepper { grid-column:1 / -1; }
+ .war-controls { justify-content:start; }
+ .war-controls button,.year-bar #war-exit { min-height:28px; padding-inline:4px; font-size:.72rem; }
+}
+@media(max-width:360px) {
+ .header-inner { gap:4px; }
+ .brand { font-size:.87rem; }
+ .header-tools button { padding-inline:3px; font-size:.76rem; }
+}

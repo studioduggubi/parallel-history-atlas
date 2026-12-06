@@ -128,6 +128,8 @@ function visitPeriodWork(id,{journey=false}={}){
  const work=mediaById.get(id);
  if(!work)return;
  const event=byId.get(work.event);
+ if(!journey&&visitWarFilm(work,event))return;
+ warFocus=null;
  if(dialog.open)dialog.close();
  if(!journey)mediaJourney=null;
  state.tour=null;
