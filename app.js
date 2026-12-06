@@ -13,7 +13,8 @@ const chapters=[
  {from:-17000,year:-15000,name:'빙하가 녹고 해안이 움직이다',korea:'kr-blade',world:['ice-melt','white','trangan']},
  {from:-13000,year:-12000,name:'아메리카의 초기 거주지',korea:'kr-blade',world:['lapa-do-santo','ice-melt','tepe']},
  {from:-12000,year:-8000,name:'정착과 초기 농경',korea:'gosan',world:['tepe','jericho','catal']},
- {from:-3500,year:-1500,name:'마을과 고대 문명',korea:'kr-bronze',world:['poverty','shang','hittite']},
+ {from:-4500,year:-3500,name:'홍산과 나일강의 동시대',korea:'amsa-neolithic',world:['hongshan-jade','naqada','trypillia-settlements']},
+ {from:-2999,year:-1500,name:'마을과 고대 문명',korea:'kr-bronze',world:['poverty','shang','hittite']},
  {from:-900,year:-800,name:'고조선 문명권의 여러 중심',korea:'goj-network',world:['polis','kush','chavin']},
  {from:-500,year:-400,name:'고조선과 초기 국가',korea:'goj-early',world:['acha','dongson','maurya']},
  {from:-200,year:-194,name:'위만조선과 부여',korea:'wiman',world:['han-throne','jin','dongson']},
@@ -193,7 +194,8 @@ function showNorthernViews(){
 function showNorthernCulture(culture){
  showPanel(culture.name,'<p class="card-label">유적 분포 · '+safe(culture.period)+'</p>'+
   renderArtifact(culture.artifact)+'<p>'+safe(culture.summary)+'</p>'+
-  '<div class="modal-actions"><button type="button" data-north-guide="gojoseon">홍산문화에서 고조선까지</button></div>'+
+  '<div class="modal-actions"><button type="button" data-north-guide="gojoseon">홍산문화에서 고조선까지</button>'+
+  '<button type="button" data-culture-index>같은 시대 세계 문화</button></div>'+
   northernReferences(culture.sources));
 }
 function showNorthernReach(topic,reach){
@@ -1085,14 +1087,15 @@ else if(Object.hasOwn(regionalExplore,linkedRegion)||Object.hasOwn(culturalRegio
  state.year=Number.isInteger(linkedYear)&&linkedYear>=startYear&&linkedYear<=endYear&&linkedYear!==0
   ?linkedYear:regionalExplore[linkedRegion]?.year??state.year;
  chooseRegion(linkedRegion);
- if(atlasParams.get('view')==='cultures')window.addEventListener('DOMContentLoaded',()=>showCultureRegion(linkedRegion),{once:true});
+ if(atlasParams.get('view')==='cultures'&&Object.hasOwn(culturalRegions,linkedRegion))window.addEventListener('DOMContentLoaded',()=>showCultureRegion(linkedRegion),{once:true});
  if(atlasParams.get('view')==='timeline'&&worldEvents.has(linkedRegion)&&!atlasParams.has('event'))window.addEventListener('DOMContentLoaded',()=>showRegionalTimeline(linkedRegion),{once:true});
 }else{
- if(atlasParams.has('polity')){
+ if(atlasParams.has('polity')||atlasParams.get('view')==='cultures'){
   const linkedYear=parseYear(atlasParams.get('year')||'');
   if(Number.isInteger(linkedYear)&&linkedYear>=startYear&&linkedYear<=endYear&&linkedYear!==0)state.year=linkedYear;
  }
  render({announce:false});
+ if(atlasParams.get('view')==='cultures')window.addEventListener('DOMContentLoaded',showCultureIndex,{once:true});
 }
 const linkedMediaRegion=atlasParams.get('watch');
 const linkedJourney=atlasParams.get('journey');

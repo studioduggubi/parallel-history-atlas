@@ -10,23 +10,25 @@ function cultureButtons(markers){
   '<span>'+safe(dateText(byId.get(marker.id)))+'</span></button>').join('')+'</div>';
 }
 function showCultureIndex(){
+ const year=state.year;
  const regions=Object.entries(culturalRegions).map(([id,[title,detail]])=>{
-  const size=culturesAtYear(state.year,id).length;
+  const active=culturesAtYear(year,id).sort((a,b)=>Math.abs(byId.get(a.id).year-year)-Math.abs(byId.get(b.id).year-year));
+  const preview=active.slice(0,3).map(marker=>marker.name).join(' · ');
   return '<button type="button" class="ice-stop" data-culture-region="'+id+'"><strong>'+safe(title)+'</strong>'+
-   '<span>'+safe(detail)+'</span>'+(size?'<small>이 연도에 볼 수 있는 기록 '+size+'곳</small>':'')+'</button>';
+   '<span>'+safe(preview||detail)+'</span>'+(active.length?'<small>이 무렵의 기록 '+active.length+'곳</small>':'')+'</button>';
  });
- showPanel('세계의 문화', '<p class="card-label">'+safe(yearText(state.year))+' · 연도를 유지한 채 지역을 둘러보세요.</p>'+
+ showPanel('같은 시대, 세계의 문화', '<p class="card-label">'+safe(yearText(year))+' · 연도를 유지한 채 지역을 둘러보세요.</p>'+
   '<div class="trail-link">'+regions.join('')+'</div>');
 }
 function showCultureRegion(region){
  const [title,detail]=culturalRegions[region];
- const active=culturesAtYear(state.year,region);
+ const active=culturesAtYear(state.year,region).sort((a,b)=>a.from-b.from);
  const all=cultureMarkers.filter(marker=>marker.region===region).sort((a,b)=>a.from-b.from);
  const current=new Set(active.map(marker=>marker.id));
  const other=all.filter(marker=>!current.has(marker.id));
  showPanel(title,'<p class="card-label">'+safe(yearText(state.year))+' · '+safe(detail)+'</p>'+
   '<div class="modal-actions"><button type="button" data-culture-map="'+region+'">이 연도의 지도</button>'+
-  '<button type="button" data-culture-index>다른 지역</button></div>'+
+  '<button type="button" data-culture-index>같은 시대 다른 지역</button></div>'+
   (active.length?'<h3>이 무렵의 문화</h3>'+cultureButtons(active):'')+
   (other.length?'<details'+(active.length?'':' open')+'><summary>다른 시대의 문화 '+other.length+'곳</summary>'+
    cultureButtons(other)+'</details>':''));
@@ -54,6 +56,7 @@ function showCultureDetail(id){
   '<div class="modal-actions">'+(active?'<button type="button" data-culture-visit="'+safe(id)+'" data-culture-current>같은 해 지도에서 확대</button>':'')+
   (!active||year!==event.year?cultureDateLink(marker):'')+
   '<button type="button" data-culture-region="'+marker.region+'">지역 문화 목록</button>'+
+  '<button type="button" data-culture-index>같은 시대 세계 문화</button>'+
   '<button type="button" data-save="'+safe(id)+'">'+(saved.has(id)?'저장 취소':'기록 저장')+'</button>'+
   sourceLink(ref)+'</div>');
 }

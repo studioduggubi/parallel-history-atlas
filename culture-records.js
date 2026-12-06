@@ -1,15 +1,16 @@
 // Approximate display periods and public representative locations. End dates
 // describe an archaeological phase or dated record, rather than a living people.
 const culturalRegions={
- pacific:['오세아니아','호주 원주민의 물 관리, 뉴기니의 농경, 멜라네시아·미크로네시아·폴리네시아의 항해와 섬 사회'],
- north:['북미·중미·카리브','북극의 이누이트부터 평원과 삼림, 푸에블로, 마야와 카리브의 타이노까지'],
- andes:['남아메리카','태평양 해안의 어로 공동체, 안데스의 의례와 농경, 아마존의 토목과 마을'],
- africa:['아프리카','사하라 암벽화, 서아프리카 토기와 도시, 남부 아프리카의 문화 경관'],
+ africa:['아프리카','나일강의 왕조 이전 문화, 사하라와 투르카나호, 서아프리카 토기와 도시'],
  east:['동아시아','조몬 토기, 장강 하류의 물 관리, 요서 제의와 한반도의 청동기 문화'],
  southeast:['동남아시아','보르네오 동굴, 메콩 농경과 청동기, 산지의 계단식 논'],
  south:['남아시아','인더스 도시와 초기 농경 공동체, 불교의 건축과 예술'],
- west:['서아시아','수렵채집 공동체의 석조 건축과 초기 농경 마을, 메소포타미아 교역'],
- europe:['유럽','거석 유적과 청동기·철기 문화, 소금과 금속의 교역']
+ west:['서아시아','아나톨리아 초기 취락, 메소포타미아의 채색 토기와 도시, 아라비아의 돌무덤'],
+ central:['중앙아시아·초원','코페트다그 산록의 농경 마을, 제라프샨 계곡, 말과 초원'],
+ europe:['유럽','거석 유적과 청동기·철기 문화, 소금과 금속의 교역'],
+ pacific:['오세아니아','호주 원주민의 물 관리, 뉴기니의 농경, 멜라네시아·미크로네시아·폴리네시아의 항해와 섬 사회'],
+ north:['북미·중미·카리브','북극의 이누이트부터 평원과 삼림, 푸에블로, 마야와 카리브의 타이노까지'],
+ andes:['남아메리카','태평양 해안의 어로 공동체, 안데스의 의례와 농경, 아마존의 토목과 마을']
 };
 
 const newCultureRecords=[
@@ -56,8 +57,6 @@ for(const [id,year,region,title,detail,date,url,geo] of newCultureRecords){
  events.push({id,year,region,title,detail,date,topic:'society',source:id});
  places[id]=geo;
 }
-events.sort((a,b)=>a.year-b.year);
-
 const culturalPlaces={
  pacific:[
   ['willandra-prints',-23000,-19000,'윌랜드라 발자국','Willandra Lakes Region'],
@@ -127,6 +126,7 @@ const culturalPlaces={
  africa:[
   ['acacus-art',-6500,-2500,'사하라 · 아카쿠스','Tadrart Acacus'],
   ['tassili',-6000,-2000,'사하라 · 타실리 암벽화','Tassili n’Ajjer'],
+  ['kerma',-2500,-1500,'누비아 · 케르마 문화','Kerma'],
   ['tsodilo-rockart',1000,endYear,'초딜로 바위그림','Tsodilo'],
   ['nok-terracotta',-500,200,'녹 문화','Nok culture'],
   ['djenne-jeno',-250,1400,'젠네젠노','Djenné-Djenno'],
@@ -135,8 +135,10 @@ const culturalPlaces={
   ['zimbabwe',1100,1450,'그레이트 짐바브웨','Great Zimbabwe']
  ],
  east:[
-  ['jomon',-13000,-300,'조몬 문화','Jōmon period'],
+  ['gosan',-8200,-7600,'제주 · 고산리식 토기','Gosan-ri, Jeju'],
   ['hongshan-jade',-4500,-3000,'홍산문화 · 우하량','Niuheliang'],
+  ['xiaoheyan-culture',-3000,-2000,'소하연문화','Xiaoheyan culture'],
+  ['jomon',-13000,-300,'조몬 문화','Jōmon period'],
   ['liangzhu',-3300,-2300,'량주 문화','Liangzhu culture'],
   ['lower-xiajiadian',-2000,-1200,'하가점하층문화','Lower Xiajiadian culture'],
   ['kr-bronze',-1500,-400,'한반도 청동기 문화','Korean Bronze Age']
@@ -154,12 +156,35 @@ const culturalPlaces={
  ],
  west:[
   ['tepe',-9600,-8200,'괴베클리 테페','Göbekli Tepe'],
+  ['jericho',-9500,-8000,'예리코 · 텔에스술탄','Tell es-Sultan'],
   ['catal',-7400,-6200,'차탈회위크','Çatalhöyük'],
+  ['uruk',-4000,-3100,'우루크 · 도시와 초기 문자','Uruk'],
   ['wadi-rum-inscriptions',-7000,500,'와디룸 암벽화와 비문','Wadi Rum']
  ],
+ central:[],
  europe:[['trypillia-settlements',-4100,-3400,'트리필리아 대형 취락','Cucuteni–Trypillia culture'],
   ...ancientEuropeSites.map(([from,to,id,name])=>[id,from,to,name])]
 };
+
+regionalTracks.splice(regionalTracks.findIndex(track=>track.id==='east')+1,0,
+ {id:'central',label:'중앙아시아·초원',areas:['ca'],color:'#dbc097',subtitle:'초원과 오아시스의 교류'});
+cultureLanes.push(['ca','중앙아시아·초원','#846541','초원과 오아시스']);
+hubs.ca=[64,42];
+trackContext.central=[
+ [startYear,-4801,'초원과 산록의 초기 정착','유라시아 내륙에서는 산록과 강 계곡, 초원 등 서로 다른 환경에 맞추어 생활했습니다.'],
+ [-4800,-1601,'초원의 말과 오아시스 마을','북쪽 초원의 보타이와 남쪽 산기슭의 나마즈가, 사라즘, 고누르데페에서 서로 다른 정착과 교류 방식을 볼 수 있습니다.','sarazm'],
+ [-1600,endYear,'중앙아시아의 초원과 교역로','후대의 초원 세력과 실크로드 기록은 동아시아·초원 연표에서도 볼 수 있습니다.']
+];
+for(const [region,lane,entries] of earlyCultureGroups){
+ for(const [id,from,to,year,name,detail,date,author,url,point,article,artifact] of entries){
+  sources[id]=[author,url];
+  places[id]=point;
+  events.push({id,region:lane,year,title:name,detail,date,topic:'society',source:id});
+  if(lane==='an')linkedTracks[id]=[region];
+  culturalPlaces[region].push([id,from,to,name,article,artifact]);
+ }
+}
+events.sort((a,b)=>a.year-b.year);
 
 Object.assign(places,{
  white:[-106.32,32.79],lapita:[151.98,-4.19],aot:[174.13,-35.20],
@@ -174,14 +199,15 @@ Object.assign(sources,{
  dongsonBronze:['메트로폴리탄 미술관 · 동선 문화의 청동북','https://www.metmuseum.org/art/collection/search/50782'],
  cahokiaHeritage:['유네스코 · 카호키아 토루','https://whc.unesco.org/en/list/198/']
 });
-const cultureSourceOverrides={dongson:'dongsonBronze',lapita:'lapitaVoyages','oc-latte':'chamorroLatte',aot:'maoriArrival',cahokia:'cahokiaHeritage'};
+sources.kermaResearch=['스위스 케르마 조사단 · 지역의 역사','https://kerma.ch/en/history/'];
+const cultureSourceOverrides={kerma:'kermaResearch',dongson:'dongsonBronze',lapita:'lapitaVoyages','oc-latte':'chamorroLatte',aot:'maoriArrival',cahokia:'cahokiaHeritage'};
 
 const cultureMarkers=Object.entries(culturalPlaces).flatMap(([region,rows])=>rows.map(row=>{
   const [id,from,to,name,article,artifact]=row;
   return {region,from,to,id,name,article,artifact};
  }));
 const cultureById=new Map(cultureMarkers.map(marker=>[marker.id,marker]));
-const cultureCameras={pacific:[179,-12,1.15],north:[-103,43,1.94],west:[43,32,2.5]};
+const cultureCameras={pacific:[179,-12,1.15],north:[-103,38,1.74],west:[43,32,2.5],central:[65,44,2.15]};
 const cultureRoutes=[
  {id:'lapita-voyage',region:'pacific',from:-1050,to:-700,ids:['lapita','lapita-teouma','lapita-fiji','lapita-tonga']},
  {id:'hokulea-voyage',region:'pacific',from:1976,to:1976,points:[[-156.64,21.01],[-149.57,-17.54]]}

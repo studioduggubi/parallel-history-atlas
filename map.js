@@ -93,6 +93,7 @@ function drawMap(){
  const {rows,currentRoutes}=ice&&!iceRecord?{rows:[],currentRoutes:[]}:visibleMapContent();
  const focusedCultures=state.focus==='med'?'europe':state.focus;
  const activeCultures=culturesAtYear(state.year,focusedCultures==='all'?null:focusedCultures);
+ if(state.year<-1000)activeCultures.sort((a,b)=>Math.abs(byId.get(a.id).year-state.year)-Math.abs(byId.get(b.id).year-state.year));
  const cultureIds=new Set(activeCultures.map(marker=>marker.id));
  const hideCulturalRecord=!state.tour&&!war;
  const markers=rows.filter(row=>!(hideCulturalRecord&&cultureIds.has(row.event?.id))||state.id===row.event?.id)
