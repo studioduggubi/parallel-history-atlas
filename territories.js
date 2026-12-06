@@ -89,15 +89,22 @@ function showTerritory(entry) {
  const story=europeanPolity(entry,state.year)||ancientEuropeanPolities.find(item=>
   item.names.includes(entry.name)&&item.from<=state.year&&state.year<=item.to);
  const button=$('#territory-story');
- button.hidden=!story;
- button.onclick=story?()=>{
+ button.hidden=false;
+ button.textContent='자세히 보기';
+ button.onclick=()=>{
   const title=translated||entry.name;
+  const ref=entry.source?sources[entry.source]:['Cliopatria · 역사 지도 자료','https://doi.org/10.1038/s41597-025-04516-9'];
+  const records=(story?.records||[]).map(id=>byId.get(id));
+  const detail=story?.detail||yearText(territoryState.era)+' 지도 자료에 표시된 '+title+'입니다.';
+  const region=records[0]?.region||(entry.center[0]>=-11&&entry.center[0]<=43&&entry.center[1]>=35&&entry.center[1]<=70?'eu':null);
+  historyDetail={polity:entry.name,title,year:state.year,detail,region,records};
   closeTerritory();
-  showPanel(title,'<p class="card-label">'+safe(yearText(state.year))+'</p><p>'+safe(story.detail)+
-   '</p><div class="record-list">'+story.records.map(id=>record(byId.get(id))).join('')+
-   '</div><div class="modal-actions">'+story.refs.map(id=>sourceLink(sources[id])).join('')+
-   '<button type="button" data-region-timeline="europe">유럽 전체 연표</button></div>');
- }:null;
+  showPanel(title,'<p class="card-label">'+safe(yearText(state.year))+' · 지도 속 정치체</p>'+
+   detailPhotoMarkup({polity:entry.name,query:entry.name+' history'})+'<p>'+safe(detail)+'</p>'+contextualActions()+
+   (records.length?'<div class="record-list">'+records.map(event=>record(event)).join('')+'</div>':'')+
+   '<div class="modal-actions">'+(story?story.refs.map(id=>sourceLink(sources[id])).join(''):sourceLink(ref))+
+   (story?'<button type="button" data-region-timeline="europe">유럽 전체 연표</button>':'')+'</div>');
+ };
  $('#territory-popover').hidden = false;
  scheduleMap();
 }

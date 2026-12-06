@@ -2,14 +2,18 @@
 // endpoint is public. Only the server reads the model credential.
 const historyAskEndpoint=document.querySelector('meta[name="history-ask-endpoint"]')?.content.trim()||'';
 const historyAskUsesAppsScript=historyAskEndpoint.startsWith('https://script.google.com/');
-const historyAsk = {turns:[],pending:null,event:null};
+const historyAsk = {turns:[],pending:null,subject:null};
+const historySummaries=new Map();
+let activeContextMedia=null;
 
-function askContext() {
+function askContext(subject=historyAsk.subject){
+ const event=subject?.polity?null:subject||byId.get(state.id)||null;
  return {
-  year:state.year,
-  region:activeWar()?warTheaters[warFocus.theater].label:focusRegion().label,
-  scene:currentChapter().name,
-  event:historyAsk.event||byId.get(state.id)||null
+  year:subject?.year??state.year,
+  region:laneById.get(subject?.region)?.[1]||(activeWar()?warTheaters[warFocus.theater].label:focusRegion().label),
+  scene:subject?.title||currentChapter().name,
+  event,
+  subject
  };
 }
 const askNormalize=text=>text.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -46,23 +50,33 @@ function askRecords(question,context,brief) {
   if(exactYear&&year===event.year)score+=6;
   return {event,score};
  }).filter(item=>item.score>=4).sort((a,b)=>b.score-a.score||Math.abs(year-a.event.year)-Math.abs(year-b.event.year));
- const contextRecords=context.event?[context.event]:[];
+ const contextRecords=[context.event,...(context.subject?.records||[])].filter(Boolean);
  const matching=scored.slice(0,8).map(item=>item.event);
  const nearby=/이\s*(?:때|시기|시대|무렵)|같은\s*시대|당시|동시대/.test(query)
   ?recordSet({worldwide:true}).map(row=>row.event).filter(Boolean)
   :[];
  const pinned=(brief?.records||[]).map(id=>byId.get(id)).filter(Boolean);
- return [...new Set([...pinned,...matching,...contextRecords,...nearby])].slice(0,8);
+ return [...new Set([...pinned,...contextRecords,...matching,...nearby])].slice(0,8);
 }
 function askSuggestionMarkup(){
- return '<div class="ask-suggestions" aria-label="예시 질문">'+atlasAnswers.map(item=>
-  '<button type="button" data-ask-prompt="'+safe(item.id)+'">'+safe(item.question)+'</button>').join('')+'</div>';
+ return '<div class="ask-suggestions" aria-label="예시 질문"><button type="button" data-ask-movies>이 시대 문화권 관련 영화</button>'+
+  atlasAnswers.map(item=>'<button type="button" data-ask-prompt="'+safe(item.id)+'">'+safe(item.question)+'</button>').join('')+'</div>';
 }
-function showHistoryAsk(event=null){
- historyAsk.event=event;
+function showHistoryAsk(subject=null,{fresh=false}={}){
+ if(fresh||subject!==historyAsk.subject){
+  historyAsk.pending?.abort();
+  historyAsk.pending=null;
+  historyAsk.turns=[];
+ }
+ historyAsk.subject=subject;
  const context=askContext();
- showPanel('역사 질문','<div class="history-ask"><p class="ask-location">지금 보는 지도 · '+safe(yearText(context.year))+
-  ' · '+safe(context.region)+(context.event?' · '+safe(context.event.title):'')+'</p><div id="ask-conversation" aria-live="polite" aria-relevant="additions text"></div>'+
+ const label=subject?(subject.polity?yearText(subject.year):dateText(subject)):'지금 보는 지도 · '+yearText(state.year);
+ const photo=subject?.polity?detailPhotoMarkup({polity:subject.polity,query:subject.polity+' history'}):
+  subject?detailPhotoMarkup({record:subject}):'';
+ showPanel('역사 질문','<div class="history-ask"><p class="ask-location">'+safe(label)+' · '+safe(context.region)+
+  (subject?' · '+safe(subject.title):context.event?' · '+safe(context.event.title):'')+'</p>'+
+  (photo?'<div class="ask-subject-photo">'+photo+'</div>':'')+
+  '<div id="ask-conversation" aria-live="polite" aria-relevant="additions text"></div>'+
   '<div class="ask-start" id="ask-starters"><p>지금 보는 시대나 나라에 대해 물어보세요.</p>'+askSuggestionMarkup()+'</div>'+
   '<form class="ask-form" id="history-ask-form"><label class="sr" for="history-question">역사 질문</label>'+
   '<input id="history-question" required maxlength="280" autocomplete="off" enterkeyhint="send" placeholder="궁금한 점을 물어보세요">'+
@@ -92,7 +106,7 @@ function renderAskConversation({scroll=false}={}){
   const text=turn.paragraphs.map(p=>'<p>'+safe(p)+'</p>').join('');
   const refs=turn.sources.length?'<details class="ask-sources"><summary>출처 '+turn.sources.length+'개</summary><ul>'+
    turn.sources.map(ref=>'<li>'+sourceLink(ref)+'</li>').join('')+'</ul></details>':'';
-  return question+'<article class="ask-answer"><small>'+safe(turn.label)+'</small>'+text+askRecordButtons(turn.records)+refs+'</article>';
+  return question+'<article class="ask-answer"><small>'+safe(turn.label)+'</small>'+text+(turn.media?.length?renderContextMedia(turn.media,turn.mediaYear):'')+askRecordButtons(turn.records)+refs+'</article>';
  }).join('');
  $('#ask-starters').hidden=historyAsk.turns.length>0;
  $('#history-ask-form button').disabled=Boolean(historyAsk.pending);
@@ -113,7 +127,7 @@ function askLocalResult(brief,records,error){
   records,sources:askReferences(records)
  };
 }
-async function askGemini(question,context,records,signal){
+async function askGemini(question,context,records,signal,turns){
  const response=await fetch(historyAskEndpoint,{
   method:'POST',headers:{'Content-Type':historyAskUsesAppsScript?'text/plain;charset=UTF-8':'application/json'},
   credentials:'omit',signal,
@@ -121,7 +135,7 @@ async function askGemini(question,context,records,signal){
    question,
    context:{year:context.year,region:context.region,scene:context.scene},
    records:records.map(event=>({id:event.id,year:event.year,title:event.title,detail:event.detail.slice(0,500)})),
-   history:historyAsk.turns.filter(turn=>!turn.loading).slice(-3).map(turn=>({
+   history:turns.filter(turn=>!turn.loading&&turn.paragraphs).slice(-3).map(turn=>({
     question:turn.question,answer:turn.paragraphs.join('\n').slice(0,1000)
    }))
   })
@@ -134,16 +148,39 @@ async function askGemini(question,context,records,signal){
  const cited=Array.isArray(result.recordIds)?records.filter(event=>result.recordIds.includes(event.id)):[];
  return {label:'Gemini 답변',paragraphs:result.answer.trim().split(/\n\s*\n/),records:cited,sources:askReferences(cited)};
 }
-async function submitHistoryAsk(raw){
+async function submitHistoryAsk(raw,{movie=false,summary=false}={}){
  const question=raw.trim().slice(0,280);
  if(!question||historyAsk.pending||!$('#history-question'))return;
  const context=askContext();
- const brief=answerFromAtlas(question,historyAsk.turns.at(-1)?.brief);
+ const movieRequest=movie||/(?:영화|드라마|시대극)/.test(question)&&
+  /관련|추천|뭐가|있어|볼 만|볼만|배경|비슷/.test(question);
+ const brief=movieRequest||summary?null:answerFromAtlas(question,historyAsk.turns.at(-1)?.brief);
  const records=askRecords(question,context,brief);
  const turn={question,brief};
  historyAsk.turns.push(turn);
  if(historyAsk.turns.length>12)historyAsk.turns.shift();
  $('#history-question').value='';
+ if(movieRequest){
+  const queryYear=question.match(/(?:기원전\s*|서기\s*)?\d{1,4}\s*년/)?.[0];
+  const namedQuestion=!movie&&!/^(이|그)\s*(?:시대|시기|무렵|문화권)/.test(question);
+  const matchedRecord=namedQuestion?(records.find(record=>question.includes(record.title))||
+   records.find(record=>record.title.split(' ')[0].length>=2&&question.includes(record.title.split(' ')[0]))):null;
+  const subject=matchedRecord||context.subject||context.event;
+  const year=queryYear?parseYear(queryYear):matchedRecord?.year??context.year;
+  const media=rankContextMedia(year,subject);
+  Object.assign(turn,{label:'지도 작품 목록',media,mediaYear:year,records:[],sources:[],
+   paragraphs:[yearText(year)+(subject?' · '+subject.title:'')+
+    (media.length?'에서 이어 볼 작품을 찾았어요. 작품별 실제 배경을 함께 적었어요.':'에 가까운 작품을 목록에서 찾지 못했어요. 시기나 지역을 넓혀 물어보세요.')]});
+  renderAskConversation({scroll:true});
+  return;
+ }
+ const summaryKey=summary&&context.subject?JSON.stringify([context.subject.id||context.subject.polity,context.year]):null;
+ const saved=summaryKey&&historySummaries.get(summaryKey);
+ if(saved){
+  Object.assign(turn,saved);
+  renderAskConversation({scroll:true});
+  return;
+ }
  if(brief||!historyAskEndpoint){
   Object.assign(turn,askLocalResult(brief,records,false));
   renderAskConversation({scroll:true});
@@ -155,14 +192,18 @@ async function submitHistoryAsk(raw){
  renderAskConversation({scroll:true});
  const timer=setTimeout(()=>controller.abort(),20000);
  try{
-  Object.assign(turn,await askGemini(question,context,records,controller.signal));
+  const answer=await askGemini(question,context,records,controller.signal,historyAsk.turns);
+  Object.assign(turn,answer);
+  if(summaryKey)historySummaries.set(summaryKey,answer);
  }catch(error){
   Object.assign(turn,askLocalResult(null,records,error.message==='limit'?'limit':'unavailable'));
  }finally{
   clearTimeout(timer);
   turn.loading=false;
-  historyAsk.pending=null;
-  renderAskConversation({scroll:true});
+  if(historyAsk.pending===controller){
+   historyAsk.pending=null;
+   renderAskConversation({scroll:true});
+  }
  }
 }
 function openAskMap(id){
@@ -194,6 +235,17 @@ document.addEventListener('click',event=>{
  if(button?.dataset.askPrompt){
   const entry=atlasAnswers.find(item=>item.id===button.dataset.askPrompt);
   if(entry)submitHistoryAsk(entry.question);
+ }
+ if(button?.hasAttribute('data-ask-movies'))submitHistoryAsk('이 시대 문화권 관련 영화 추천해 줘.',{movie:true});
+ if(button?.hasAttribute('data-detail-ask'))showHistoryAsk(historyDetail);
+ if(button?.hasAttribute('data-detail-summary')){
+  const subject=historyDetail;
+  showHistoryAsk(subject,{fresh:true});
+  submitHistoryAsk(subject.title+'에 대해, 왜 중요했는지 알려줘.',{summary:true});
+ }
+ if(button?.hasAttribute('data-detail-media'))activeContextMedia=showContextMedia(historyDetail,true);
+ if(button?.hasAttribute('data-media-change-year')&&activeContextMedia){
+  activeContextMedia=showContextMedia(activeContextMedia.subject,!activeContextMedia.useMapYear);
  }
  if(button?.dataset.askEvent)showHistoryAsk(byId.get(button.dataset.askEvent));
  if(button?.dataset.askMap)openAskMap(button.dataset.askMap);

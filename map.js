@@ -550,7 +550,8 @@ $('#open-map-record').onclick=()=>{
  if(!expandedRecord)return;
  const id=expandedRecord;
  hideExpandedRecord();
- clickMapRecord(id);
+ if(!state.tour&&byId.has(id))showEvent(id,areaTrack.get(byId.get(id).region)?.id);
+ else clickMapRecord(id);
 };
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!dialog.open){

@@ -485,6 +485,7 @@ function showPanel(title,body,{autofocus=false}={}){
  $('#dialog-title').textContent=title;
  $('#dialog-body').innerHTML=body;
  if(!dialog.open)dialog.showModal();
+ loadDetailPhotos($('#dialog-body'));
  dialog.scrollTop=0;
  if(autofocus){$('#panel-input').focus();$('#panel-input').select();}
  else $('#close').focus();
@@ -500,13 +501,21 @@ function showChapters(){
 function sourceLink(ref){
  return ref?'<a href="'+safe(ref[1])+'" target="_blank" rel="noopener">'+safe(ref[0])+'</a>':'';
 }
+function contextualActions(){
+ return '<div class="modal-actions detail-actions"><button type="button" data-detail-summary>AI 해설</button>'+
+  '<button type="button" data-detail-media>이 시대 영화·드라마</button><button type="button" data-detail-ask>이 기록 질문</button></div>';
+}
+let historyDetail=null;
 function showEvent(id,track){
  const event=byId.get(id);
  const [,label]=laneById.get(event.region);
- const ref=sources[event.source]||['참고 자료',event.source];
- showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+renderArtifact(artifactByEvent[id])+'<p>'+safe(event.detail)+'</p><div class="modal-actions">'+
+ const ref=sources[event.source]||(event.source?['참고 자료',event.source]:null);
+ historyDetail=event;
+ showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+
+  detailPhotoMarkup({record:event,query:event.title})+'<p>'+safe(event.detail)+'</p>'+contextualActions()+'<div class="modal-actions">'+
   '<button type="button" data-go-event="'+event.id+'"'+(track?' data-record-track="'+track+'"':'')+'>이 연도로 이동</button>'+
-  (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button><button type="button" data-ask-event="'+event.id+'">이 기록 질문</button>'+mediaEventButton(id)+sourceLink(ref)+'</div>');
+  (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+
+  '<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+sourceLink(ref)+'</div>');
 }
 function showRegionStory(key){
  const track=regionById.get(key);
@@ -622,11 +631,13 @@ function renderInline(id){
  const ref=event?(sources[event.source]||['참고 자료',event.source]):sources[contextSource];
  const tourStop=ottomanStops.find(stop=>stop.id===event?.id);
  panel.innerHTML='<div class="detail-top"><div><p class="card-label">'+safe(rowLabel(entry))+'</p><h3>'+safe(rowTitle(entry)||title)+'</h3></div><button type="button" class="detail-close" data-close-inline aria-label="기록 접기">×</button></div><p>'+
-  safe(event?.detail||description)+'</p>'+renderArtifact(artifactByEvent[event?.id])+'<div class="modal-actions">'+
+  safe(event?.detail||description)+'</p>'+(event?detailPhotoMarkup({record:event,query:event.title}):'')+'<div class="modal-actions">'+
   (event?'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>':'')+
   (tourStop&&!state.tour?'<button type="button" data-trail="0" data-trail-from="'+event.id+'">이 장면부터 오스만 따라가기</button>':'')+
+  (event?'<button type="button" data-event="'+event.id+'">사진·해설·영화</button>':'')+
   mediaEventButton(event?.id)+'<button type="button" data-region-story="'+entry.key+'">이 지역의 기록</button>'+sourceLink(ref)+'</div>';
  panel.hidden=false;
+ loadDetailPhotos(panel);
 }
 function selectInline(id,{fromMap=false}={}){
  setRecordPanel(true);
@@ -1027,7 +1038,7 @@ else if(Object.hasOwn(regionalExplore,linkedRegion)){
  state.year=Number.isInteger(linkedYear)&&linkedYear>=startYear&&linkedYear<=endYear&&linkedYear!==0
   ?linkedYear:regionalExplore[linkedRegion].year;
  chooseRegion(linkedRegion);
- if(atlasParams.get('view')==='timeline')window.addEventListener('DOMContentLoaded',()=>showRegionalTimeline(linkedRegion),{once:true});
+ if(atlasParams.get('view')==='timeline'&&!atlasParams.has('event'))window.addEventListener('DOMContentLoaded',()=>showRegionalTimeline(linkedRegion),{once:true});
 }else render({announce:false});
 const linkedMediaRegion=atlasParams.get('watch');
 const linkedJourney=atlasParams.get('journey');
@@ -1036,4 +1047,6 @@ if(linkedJourney&&Object.hasOwn(mediaJourneys,linkedJourney)){
  window.addEventListener('DOMContentLoaded',()=>goMediaJourney(linkedJourney),{once:true});
 }else if(linkedMediaRegion)showPeriodMedia(linkedMediaRegion);
 
-if(atlasParams.get('ask')==='1')window.addEventListener('DOMContentLoaded',()=>showHistoryAsk(),{once:true});
+const linkedEvent=byId.get(atlasParams.get('event'));
+if(atlasParams.get('ask')==='1')window.addEventListener('DOMContentLoaded',()=>showHistoryAsk(linkedEvent),{once:true});
+else if(linkedEvent)window.addEventListener('DOMContentLoaded',()=>showEvent(linkedEvent.id,areaTrack.get(linkedEvent.region)?.id),{once:true});

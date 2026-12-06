@@ -191,3 +191,69 @@ function mediaSearchLinks(parts){
  const matches=periodMedia.filter(work=>workMatches(work,parts));
  return matches.length?'<button type="button" data-media-search-query="'+safe(parts.join(' '))+'">관련 영화·드라마 '+matches.length+'편</button>':'';
 }
+
+function contextualMediaRegions(subject,year){
+ const region=subject?.region;
+ if(region==='eu')return year<500?['mediterranean']:['europe','anatolia'];
+ if(region==='af')return year<500||/카르타고/i.test(subject?.title)?['mediterranean','africa']:['africa'];
+ if(region==='ea'){
+  if(/중국|춘추|전국|진나라|진시황|황허|장강|삼국|당나라|청나라|명나라/.test(subject?.title))return ['china'];
+  return ['china','korea','steppe'];
+ }
+ const groups={kr:['korea'],jp:['japan'],an:['anatolia','mediterranean','west'],wa:['west','mediterranean'],
+  st:['steppe','china'],sa:['south'],se:['southeast'],nam:['north'],mes:['north'],and:['andes'],oc:['pacific']};
+ if(groups[region])return groups[region];
+ if(activeWar())return {europe:['europe'],africa:['africa','west'],pacific:['pacific','japan','china']}[warFocus.theater];
+ return ({east:['korea','china','japan','steppe'],med:['mediterranean','anatolia','europe'],west:['west','anatolia'],
+  europe:year<500?['mediterranean']:['europe'],all:[]})[state.focus]||
+  groups[regionById.get(state.focus)?.areas[0]]||[];
+}
+function rankContextMedia(year,subject){
+ const regions=contextualMediaRegions(subject,year);
+ const limit=year<-1700?2200:year<-700?1050:year<500?650:year<1800?270:year<1900?140:75;
+ const focusTerms=[
+  [/로마|에트루리아|카르타고|포에니|시라쿠사|시칠리아|이베리아|마살리아|서지중해|갈리아/,'punic-wars','ancient-rome'],
+  [/그리스|스파르타|아테네|에게해|페르시아|마케도니아|폴리스|헬레니즘/,'persian-wars','hellenistic'],
+  [/미노스|미케네|청동기|키클라데스/,'bronze-aegean']
+ ];
+ const matches=focusTerms.find(([pattern])=>pattern.test(subject?.title||''));
+ return periodMedia.map(work=>{
+  const region=mediaGroups[work.group][0];
+  const years=year<work.from?work.from-year:Math.max(0,year-work.to);
+  const regionRank=regions.indexOf(region);
+  const linked=work.event===subject?.id;
+  const related=linked||matches?.includes(work.group);
+  const culture=!regions.length||regionRank>=0||Boolean(related);
+  const preference=regionRank<0?0:Math.max(0,3-regionRank)*limit*.06;
+  const score=linked?-1:culture?(related?0:limit*.27)+Math.min(years,limit)-preference:limit*3+years;
+  return {work,years,culture,linked,score};
+ }).filter(item=>item.linked||item.years<=(item.culture?limit:limit*.35))
+  .sort((a,b)=>Number(b.linked)-Number(a.linked)||Number(b.culture&&b.years===0)-Number(a.culture&&a.years===0)||a.score-b.score)
+  .slice(0,4);
+}
+function renderContextMedia(items,year){
+ return '<div class="context-works">'+items.map(({work,years,culture,linked})=>{
+  const relation=linked&&years===0?'직접 관련':years===0?'같은 시기':('약 '+count.format(years)+'년 '+(work.from>year?'뒤':'앞'));
+  return '<article class="media-card context-work"><p class="media-card-meta">'+safe(relation)+
+   (culture?'':' · 다른 문화권')+' · '+safe(work.type)+'</p><h4>'+safe(work.title)+' <small>'+safe(work.release)+'</small></h4>'+
+   '<p class="media-setting">'+safe(work.setting)+'</p><p>'+safe(work.history)+'</p>'+
+   '<div class="media-links"><button type="button" data-watch-map="'+work.id+'">배경 지도로</button>'+
+   sourceLink(['작품 출처',work.url])+'</div></article>';
+ }).join('')+'</div>';
+}
+function contextMediaMarkup(year,subject){
+ const matches=rankContextMedia(year,subject);
+ return matches.length?renderContextMedia(matches,year):
+  '<p>이 연도와 지역에 가까운 작품을 아직 찾지 못했어요.</p><button type="button" data-period-media="all">전체 작품 보기</button>';
+}
+function showContextMedia(subject=null,useMapYear=false){
+ const year=useMapYear?state.year:subject?.year??state.year;
+ const switchYear=subject&&subject.year!==state.year
+  ?'<button type="button" data-media-change-year>'+safe(yearText(useMapYear?subject.year:state.year))+
+    (useMapYear?' 기록 연도로 보기':' 지도 연도로 보기')+'</button>':'';
+ const title=subject?.title||focusRegion().label;
+ showPanel('이 시대 영화·드라마','<p class="card-label">'+safe(yearText(year))+' · '+safe(title)+'</p>'+
+  '<div class="modal-actions">'+switchYear+'<button type="button" data-period-media="all">전체 작품</button></div>'+
+  contextMediaMarkup(year,subject));
+ return {subject,useMapYear};
+}
