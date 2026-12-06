@@ -7,10 +7,10 @@ const flatRaw = d3.geoNaturalEarth1Raw;
 const flatBounds = d3.geoPath(d3.geoNaturalEarth1().scale(1)).bounds(sphere);
 const flatSize = [flatBounds[1][0]-flatBounds[0][0],flatBounds[1][1]-flatBounds[0][1]];
 const radians = Math.PI/180;
-const fingers = new Map();
+const dragThreshold=5;
+const pinchThreshold=9;
+let drag=null,touchGesture=null;
 const maxMapScale = 16;
-let isDragging = false;
-let travel = 0;
 let mapWidth=0,mapHeight=0,mapFrame=0,mapPoints=[],mapLines=[];
 let gojoseonMapPoints=[];
 let spinFrame=0,spinLast=0,screenProjection=null,expandedRecord=null;
@@ -244,7 +244,7 @@ function zoom(factor,point=screenCenter()){
 }
 function spin(time){
  if(!mapState.spin){spinFrame=0;spinLast=0;return;}
- if(spinLast&&!fingers.size&&!dialog.open&&mapState.mode==='globe'){
+ if(spinLast&&!drag&&!touchGesture&&!dialog.open&&mapState.mode==='globe'){
   moveCamera(mapState.lon+Math.min(time-spinLast,80)*.016,mapState.lat);
   scheduleMap();
  }
@@ -295,49 +295,110 @@ function pick(event){
  if(territory)showTerritory(territory);
  else closeTerritory();
 }
-canvas.addEventListener('pointerdown',event=>{
- if(event.pointerType!=='touch'&&event.button!==0)return;
- if(fingers.size>=2)return;
- if(!fingers.size){
-  travel=0;
-  isDragging=false;
- }
- fingers.set(event.pointerId,relativePoint(event));
- canvas.setPointerCapture(event.pointerId);
- if(fingers.size===2)isDragging=true;
+// Mouse and pen use pointer capture. Mobile uses a single snapshot of all
+// contacts, so a two-finger pan does not zoom as each contact moves in turn.
+function panFrom(start,last,next){
+ changeMap(last||start,next);
+ return next;
+}
+function showMapDrag(){
  canvas.classList.add('dragging');
  toggleSpin(false);
+}
+function clearMapDrag(){
+ if(!drag&&!touchGesture)canvas.classList.remove('dragging');
+}
+canvas.addEventListener('pointerdown',event=>{
+ if(event.pointerType==='touch'||event.button!==0||drag||touchGesture)return;
+ drag={id:event.pointerId,start:relativePoint(event),last:null};
+ canvas.setPointerCapture(event.pointerId);
+ showMapDrag();
 });
-window.addEventListener('pointermove',event=>{
- const previous=fingers.get(event.pointerId);
- if(!previous)return;
- const current=relativePoint(event);
- const other=[...fingers].find(([id])=>id!==event.pointerId)?.[1];
- fingers.set(event.pointerId,current);
- if(other){
-  const before=between(previous,other),after=between(current,other);
-  if(before.distance>1)changeMap(before.center,after.center,after.distance/before.distance);
+canvas.addEventListener('pointermove',event=>{
+ if(drag?.id!==event.pointerId||touchGesture)return;
+ const next=relativePoint(event);
+ if(drag.last||between(drag.start,next).distance>=dragThreshold)drag.last=panFrom(drag.start,drag.last,next);
+});
+function finishPointer(event){
+ if(drag?.id!==event.pointerId)return;
+ const select=event.type==='pointerup'&&!drag.last&&!touchGesture;
+ drag=null;
+ clearMapDrag();
+ if(select)pick(event);
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ canvas.addEventListener(type,finishPointer);
+}
+
+function touchSample(touches){
+ const points=Array.from(touches,relativePoint);
+ if(points.length===1)return {center:points[0],distance:0};
+ if(points.length===2)return between(...points);
+ return null;
+}
+function resetTouchSample(touches){
+ touchGesture.count=touches.length;
+ touchGesture.start=touchSample(touches);
+ touchGesture.previous=touchGesture.start;
+ touchGesture.mode=touches.length===1&&touchGesture.moved?'pan':null;
+}
+function preventNativeMapGesture(event){
+ if(event.cancelable)event.preventDefault();
+}
+canvas.addEventListener('touchstart',event=>{
+ preventNativeMapGesture(event);
+ const touches=event.targetTouches;
+ if(!touchGesture)touchGesture={moved:false};
+ if(touches.length>1)touchGesture.moved=true;
+ resetTouchSample(touches);
+ showMapDrag();
+},{passive:false});
+canvas.addEventListener('touchmove',event=>{
+ if(!touchGesture)return;
+ preventNativeMapGesture(event);
+ const touches=event.targetTouches;
+ if(touches.length!==touchGesture.count)resetTouchSample(touches);
+ const {start,previous}=touchGesture;
+ const next=touchSample(touches);
+ if(!start||!next)return;
+ if(!touchGesture.mode){
+  const pinch=Math.abs(next.distance-start.distance);
+  const pan=between(next.center,start.center).distance;
+  if(touches.length===2&&pinch>=pinchThreshold&&pinch>pan*.75)touchGesture.mode='pinch';
+  else if(pan>=dragThreshold)touchGesture.mode='pan';
+  else return;
+ }
+ const factor=touchGesture.mode==='pinch'&&previous.distance>1?next.distance/previous.distance:1;
+ changeMap(previous.center,next.center,factor);
+ touchGesture.previous=next;
+ touchGesture.moved=true;
+},{passive:false});
+function finishTouch(event){
+ if(!touchGesture)return;
+ preventNativeMapGesture(event);
+ if(event.type==='touchcancel')touchGesture.moved=true;
+ if(event.targetTouches.length){
+  resetTouchSample(event.targetTouches);
   return;
  }
- travel+=Math.hypot(current[0]-previous[0],current[1]-previous[1]);
- if(travel>4)isDragging=true;
- if(isDragging)changeMap(previous,current);
-});
-function finishGesture(event){
- if(!fingers.has(event.pointerId))return;
- if(event.type==='pointerup'&&!isDragging&&fingers.size===1)pick(event);
- fingers.delete(event.pointerId);
- if(!fingers.size)canvas.classList.remove('dragging');
+ const select=!touchGesture.moved&&event.type==='touchend';
+ touchGesture=null;
+ clearMapDrag();
+ if(select&&event.changedTouches.length===1)pick(event.changedTouches[0]);
 }
-for(const type of ['pointerup','pointercancel']){
- window.addEventListener(type,finishGesture);
+for(const type of ['touchend','touchcancel']){
+ canvas.addEventListener(type,finishTouch,{passive:false});
 }
-canvas.addEventListener('lostpointercapture',event=>{
- if(!event.buttons)finishGesture(event);
-});
+// Safari can dispatch native gesture events alongside touch events.
+for(const type of ['gesturestart','gesturechange']){
+ canvas.addEventListener(type,event=>{
+  if(touchGesture)preventNativeMapGesture(event);
+ },{passive:false});
+}
 canvas.addEventListener('wheel',event=>{
  if(!event.deltaY&&!event.deltaX)return;
  event.preventDefault();
+ if(touchGesture)return;
  const unit=[1,18,mapHeight][event.deltaMode]||1;
  if(!event.ctrlKey&&Math.abs(event.deltaX)>Math.abs(event.deltaY)){
   const point=relativePoint(event);
