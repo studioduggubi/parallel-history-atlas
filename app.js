@@ -1039,7 +1039,13 @@ else if(Object.hasOwn(regionalExplore,linkedRegion)){
   ?linkedYear:regionalExplore[linkedRegion].year;
  chooseRegion(linkedRegion);
  if(atlasParams.get('view')==='timeline'&&!atlasParams.has('event'))window.addEventListener('DOMContentLoaded',()=>showRegionalTimeline(linkedRegion),{once:true});
-}else render({announce:false});
+}else{
+ if(atlasParams.has('polity')){
+  const linkedYear=parseYear(atlasParams.get('year')||'');
+  if(Number.isInteger(linkedYear)&&linkedYear>=startYear&&linkedYear<=endYear&&linkedYear!==0)state.year=linkedYear;
+ }
+ render({announce:false});
+}
 const linkedMediaRegion=atlasParams.get('watch');
 const linkedJourney=atlasParams.get('journey');
 if(linkedJourney&&Object.hasOwn(mediaJourneys,linkedJourney)){

@@ -55,8 +55,23 @@ async function queryWikimedia(host,params){
  if(!response.ok)throw new Error('Wikimedia request failed');
  return (await response.json()).query?.pages||[];
 }
-function readCommonsPhoto(info){
+const commonsMetadata='Artist|LicenseShortName|LicenseUrl|Categories|ImageDescription';
+const nonIllustrativeFile=/\b(maps?|locator|flags?|(?:coat of )?arms|emblems?|logos?|icons?|flagicons?|sigils?|diagrams?|charts?|timelines?|atlas|drapeau|bandera|bandeira|wappen|landkarten?|karten?|mapas?|herb|지도|地圖|地图)\b/i;
+const nonIllustrativeCategory=/^(?:(?:old|historical|blank|locator|political|location|administrative|historische|outline|topographic|world) )*(?:maps?|cartes?|karten?|kaart(?:en)?|mapas?|flags?|banderas?|bandeiras?|drapeaux?|coats? of arms|heraldry|emblems?|logos?|locator maps|diagrams?|charts?|timelines?|peta)\b/i;
+const culturalImage=/\b(coins?|portrait|paintings?|engravings?|artworks?|temples?|palaces?|architecture|mosques?|churches?|monuments?|castles?|sculptures?|pottery|ceramics?|jewellery|jewelry|archaeology|archaeological|ruins|manuscripts?|murals?|fresco(?:es)?|textiles?|statues?|reliefs?|reliquaries|tools|house|landscapes?)\b/i;
+function commonsText(html){
+ const content=document.createElement('template');
+ content.innerHTML=html||'';
+ return content.content.textContent.trim().replace(/\s+/g,' ');
+}
+function readCommonsPhoto(page){
+ const info=page.imageinfo?.[0];
  if(!info?.descriptionurl||!(info.thumburl||info.url))return null;
+ const name=page.title.slice(5);
+ const categories=(info.extmetadata?.Categories?.value||'').split('|');
+ const description=commonsText(info.extmetadata?.ImageDescription?.value);
+ if(nonIllustrativeFile.test(name.replaceAll('_',' '))||categories.some(category=>nonIllustrativeCategory.test(category))||
+  /^(?:a |an |the |historical |political |location |outline |locator )*(?:maps?|flag|coat of arms|chart|diagram)\b/i.test(description))return null;
  const thumb=new URL(info.thumburl||info.url);
  const original=new URL(info.descriptionurl);
  const meta=info.extmetadata||{};
@@ -64,21 +79,21 @@ function readCommonsPhoto(info){
  if(!['https://upload.wikimedia.org','https://thumb.wikimedia.org'].includes(thumb.origin)||
   original.origin!=='https://commons.wikimedia.org'||
   !/^(?:CC BY(?:-SA)? [\d.]+|CC0(?: 1.0)?|Public domain|Public Domain Mark)$/i.test(license))return null;
- const credit=document.createElement('template');
- credit.innerHTML=meta.Artist?.value||'';
- const artist=credit.content.textContent.trim().replace(/\s+/g,' ').slice(0,180);
+ const artist=commonsText(meta.Artist?.value).slice(0,180);
  if(/^CC BY/i.test(license)&&!artist)return null;
  const licenseUrl=meta.LicenseUrl?.value?.replace(/^http:/,'https:')||'';
  for(const field of ['utm_source','utm_campaign','utm_content'])thumb.searchParams.delete(field);
- return {thumb:thumb.href,original:original.href,artist,license,
+ const context=[name,...categories,description].join(' ');
+ return {thumb:thumb.href,original:original.href,artist,license,context,
+  cultural:culturalImage.test(context),
   licenseUrl:licenseUrl.startsWith('https://creativecommons.org/')?licenseUrl:''};
 }
 async function commonsArticlePhotos(titles){
  const pages=await queryWikimedia('commons.wikimedia.org',{
   titles:titles.map(title=>'File:'+title).join('|'),prop:'imageinfo',iiprop:'url|extmetadata',
-  iiurlwidth:'640',iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl'
+  iiurlwidth:'640',iiextmetadatafilter:commonsMetadata
  });
- const photos=new Map(pages.map(page=>[page.title.slice(5),readCommonsPhoto(page.imageinfo?.[0])]));
+ const photos=new Map(pages.map(page=>[page.title.slice(5),readCommonsPhoto(page)]));
  return titles.map(title=>photos.get(title.replaceAll('_',' '))).filter(Boolean);
 }
 function fetchCommonsPhoto(title){
@@ -105,29 +120,28 @@ function lookupWikipediaArticle(title,language){
  return wikipediaArticles.get(key);
 }
 function relevantPhotoFile(name){
- return name&&/\.(jpe?g|png|webp)$/i.test(name)&&
-  !/\b(flag|arms|emblem|map|territory|logo|icon|symbol|locator|flagicon|sigil|commons)\b/i.test(name.replaceAll('_',' '));
+ return name&&/\.(jpe?g|png|webp)$/i.test(name)&&!nonIllustrativeFile.test(name.replaceAll('_',' '));
 }
 async function searchCommonsPhotos(title){
- if(!/^[\p{L}\p{N} .’'(),–-]{5,100}$/u.test(title))return [];
+ const topic=title.replace(/ \([^)]*\)$/,'');
+ if(!/^[\p{L}\p{N} .’'(),–-]{5,100}$/u.test(topic))return [];
  const pages=await queryWikimedia('commons.wikimedia.org',{
-  generator:'search',gsrnamespace:'6',gsrlimit:'8',gsrsearch:'intitle:"'+title+'" filetype:bitmap',
-  prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'640',iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl'
+  generator:'search',gsrnamespace:'6',gsrlimit:'10',gsrsearch:'"'+topic+'" filetype:bitmap',
+  prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'640',iiextmetadatafilter:commonsMetadata
  });
- const term=title.toLowerCase();
- return pages.sort((a,b)=>a.index-b.index).filter(page=>{
-  const name=page.title.slice(5).replaceAll('_',' ');
-  return name.toLowerCase().includes(term)&&relevantPhotoFile(name);
- }).map(page=>readCommonsPhoto(page.imageinfo?.[0])).filter(Boolean);
+ const term=topic.toLowerCase();
+ return pages.sort((a,b)=>a.index-b.index).map(readCommonsPhoto)
+  .filter(photo=>photo?.cultural&&photo.context.toLowerCase().includes(term));
 }
-function findArticlePhoto(title,language){
+function findRepresentativePhotos(title,language){
  const key=language+':'+title;
  if(!articlePhotos.has(key)){
   const request=lookupWikipediaArticle(title,language).then(page=>{
    const attached=page?.images?.map(file=>file.title.replace(/^[^:]+:/,''))||[];
-   const candidates=[...new Set([page?.pageimage,...attached].filter(relevantPhotoFile))].slice(0,6);
+   const candidates=[...new Set([page?.pageimage,...attached].filter(relevantPhotoFile))].slice(0,10);
    return candidates.length?commonsArticlePhotos(candidates):[];
-  }).then(photos=>photos.length?photos:searchCommonsPhotos(title)).catch(error=>{articlePhotos.delete(key);throw error;});
+  }).then(photos=>photos.sort((a,b)=>Number(b.cultural)-Number(a.cultural)))
+   .catch(error=>{articlePhotos.delete(key);throw error;});
   articlePhotos.set(key,request);
  }
  return articlePhotos.get(key);
@@ -148,6 +162,7 @@ function loadDetailPhotos(scope){
   box.dataset.photoStarted='';
   const {detailPhoto,photoArticle,photoLanguage}=box.dataset;
   const fallback=()=>{
+   if(!box.isConnected)return;
    box.innerHTML='<a href="'+safe(box.dataset.photoSearch)+'" target="_blank" rel="noopener">위키미디어에서 사진 찾아보기 ↗</a>';
   };
   const render=(photos,caption,onEmpty=fallback)=>{
@@ -162,8 +177,10 @@ function loadDetailPhotos(scope){
    img.addEventListener('error',()=>render(remaining,caption,onEmpty),{once:true});
    img.src=photo.thumb;
   };
-  const fromArticle=()=>findArticlePhoto(photoArticle,photoLanguage).then(photos=>
-   render(photos,'이 항목의 관련 그림·사진 · 원본에서 시기와 장소 확인'));
+  const caption='관련 그림·사진 · 시기와 장소는 원본 참고';
+  const fromCommons=()=>box.isConnected&&searchCommonsPhotos(photoArticle).then(photos=>render(photos,caption)).catch(fallback);
+  const fromArticle=()=>findRepresentativePhotos(photoArticle,photoLanguage).then(photos=>
+   render(photos,caption,fromCommons)).catch(fromCommons);
   const request=detailPhoto
    ?fetchCommonsPhoto(detailPhoto).catch(()=>null).then(photo=>photo
     ?render([photo],box.dataset.photoCaption,()=>fromArticle().catch(fallback))

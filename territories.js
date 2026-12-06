@@ -88,7 +88,7 @@ const linkedPolity = atlasParams.get('polity');
 let openedLinkedPolity = false;
 function showTerritoryDetail(entry){
  const title=territoryName(entry.name);
- const profile=modernEuropeanProfiles.find(item=>item.name===entry.name&&item.from<=state.year&&state.year<=item.to);
+ const profile=polityProfiles.find(item=>item.name===entry.name&&item.from<=state.year&&state.year<=item.to);
  const story=europeanPolity(entry,state.year)||ancientEuropeanPolities.find(item=>
   item.names.includes(entry.name)&&item.from<=state.year&&state.year<=item.to);
  const refs=profile?.references||story?.refs.map(id=>sources[id])||[];
@@ -132,7 +132,14 @@ function applyTerritories(data, year) {
  territoryState.era = year;
  if(linkedPolity&&!openedLinkedPolity&&!dialog.open){
   const entry=territoryState.panel.find(item=>item.name===linkedPolity);
-  if(entry){ openedLinkedPolity=true;showTerritoryDetail(entry); }
+  if(entry){
+   openedLinkedPolity=true;
+   if(!Object.hasOwn(regionalExplore,atlasParams.get('region'))&&!activeWar()){
+    moveCamera(...entry.center);
+    mapState.scale=2.35;
+   }
+   showTerritoryDetail(entry);
+  }
  }
  indicateTerritories(territoryDate(year) + ' 경계 자료');
  $('#territory-density').hidden=Boolean(activeWar());
