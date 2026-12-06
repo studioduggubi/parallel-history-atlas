@@ -1,6 +1,7 @@
 // A photo can illustrate more than one record. Captions give the actual date or
 // place of the object and distinguish present-day landscapes from period objects.
 const artifactPhotos={
+ 'hongshan-jade':['assets/artifacts/hongshan-jade.jpg','홍산문화 옥저룡 · 랴오닝성박물관 전시','Gary Todd','https://commons.wikimedia.org/wiki/File:Hongshan_Culture_Jade_Pig_Dragon_02.jpg','CC0 1.0','https://creativecommons.org/publicdomain/zero/1.0/'],
  dagger:['assets/artifacts/dagger.jpg','비파형 동검 · 요령식 동검의 한 예, 충남 송국리 출토','국립중앙박물관','https://www.museum.go.kr/MUSEUM/contents/M0505000000.do?relicId=2040&schM=view','공공누리 제1유형','https://www.kogl.or.kr/info/license.do'],
  songhua:['assets/artifacts/songhua.jpg','오늘날 지린시를 흐르는 송화강 · 부여의 자연환경','H2v5o68z','https://commons.wikimedia.org/wiki/File:Songhua_River_in_Jilin_City_3.jpg','CC0 1.0','https://creativecommons.org/publicdomain/zero/1.0/'],
  giza:['assets/artifacts/giza.jpg','이집트 기자의 피라미드군','Morhaf Kamal Aljanee','https://commons.wikimedia.org/wiki/File:The_Giza_Pyramids.jpg','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/'],
@@ -18,7 +19,7 @@ const artifactPhotos={
  hagia:['assets/hagia-sophia-loc.jpg','이스탄불 아야소피아 · 1890~1900년경 사진','미국 의회도서관','https://www.loc.gov/item/2003653107/','소장 기록','https://www.loc.gov/item/2003653107/']
 };
 const artifactByEvent={
- goj:'dagger','goj-network':'dagger','goj-early':'dagger','goj-yan-frontier':'dagger',
+ 'hongshan-jade':'hongshan-jade',goj:'dagger','goj-network':'dagger','goj-early':'dagger','goj-yan-frontier':'dagger',
  wiman:'dagger','goj-war':'dagger',fallgo:'dagger',
  'buyeo-rise':'songhua','buyeo-century':'songhua','buyeo-285':'songhua','buyeo-346':'songhua','buyeo-494':'songhua',
  giza:'giza',angkor:'angkor',inca:'inca',tawan:'inca',rome:'rome',rome476:'rome',

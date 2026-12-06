@@ -1,4 +1,8 @@
 Object.assign(sources,{
+ goguSpheres:['동북아역사재단 · 고구려통사 10, 영역과 세력권','https://www.nahf.or.kr/web/portal/file/pdfView/nn/70027_202412131039075640#page=29'],
+ goguDalingCampaign:['국사편찬위원회 · 광개토왕의 대릉하 방면 공세','https://contents.history.go.kr/front/nh/print.do?levelId=nh_005_0030_0020_0010'],
+ goguDalingFrontier:['김진한 · 고구려의 요서 동부 확보와 그 시기','https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART002095760'],
+ goguDalingDebate:['고대 동아시아의 접경, 요서 · 고구려와 요서 경계 논쟁','https://journal.kci.go.kr/causaron/archive/articlePdf?artiId=ART002551991#page=21'],
  yoonGoguryeo:['윤명철 · 고구려의 요동 장산군도의 해양전략적 가치연구','https://kci.go.kr/kciportal/landing/article.kci?arti_id=ART000863187'],
  yoonBalhae:['윤명철 · 동해를 건넌 발해인','https://www.seoul.co.kr/news/1999/09/30/19990930013001'],
  goguEarly:['유네스코 · 고구려의 수도와 고분','https://whc.unesco.org/en/list/1135/'],
@@ -12,6 +16,10 @@ Object.assign(sources,{
  balRoad:['국사편찬위원회 · 발해의 교통로와 신라도','https://contents.history.go.kr/front/hm/view.do?levelId=hm_035_0020']
 });
 Object.assign(northernSites,{
+ dalingFrontier:{name:'대릉하 하류',geo:[121.57,40.89],detail:'6세기 고구려의 서쪽 강역을 이 강 하류와 의무려산 동쪽까지로 그리는 연구가 있습니다. 사서의 요하 경계 기록을 중시하는 견해도 있습니다.',source:'goguDalingFrontier',compare:'goguDalingDebate'},
+ sukgun:{name:'숙군성 비정지',geo:[121.25,41.53],kind:'candidate',detail:'402년 광개토왕이 후연의 숙군성을 공격했습니다. 지금의 대릉하 유역 의현·광녕 근방이 후보입니다.',source:'goguDalingCampaign'},
+ yiliu:{name:'서요하 방면',geo:[120.9,43.28],kind:'area',detail:'5세기 고구려의 군사·외교 활동이 닿은 북서쪽 일대입니다. 거란 등 여러 집단과의 관계는 시기와 집단에 따라 달랐습니다.',source:'goguSpheres'},
+ easternMohe:{name:'말갈 방면',geo:[132.28,44.41],kind:'area',detail:'전성기 고구려는 동북쪽의 말갈 여러 집단 중 일부에 영향력을 행사했습니다. 지도에 찍은 점은 동북 접경을 보는 기준점입니다.',source:'goguSpheres'},
  hwanren:{name:'졸본 비정지',geo:[125.41,41.32],kind:'candidate',detail:'오늘날 환런의 오녀산성은 고구려 초기 수도 졸본의 유력한 후보입니다.',source:'goguEarly'},
  gungnae:{name:'국내성',geo:[126.18,41.13],detail:'오늘날 지안에 남은 고구려의 도성입니다. 가까이 있는 환도산성과 고분들은 압록강 유역이 왕국의 중심이었음을 보여 줍니다.',source:'goguEarly'},
  changshan:{name:'장산군도',geo:[122.61,39.22],detail:'요동반도 앞바다의 섬들입니다. 윤명철은 이곳을 요동만의 접근로를 살피는 고구려 해양 전략의 요충으로 해석했습니다.',source:'yoonGoguryeo'},
@@ -28,7 +36,8 @@ Object.assign(northernSeries,{
   [-37,'gogu-origins','압록강 유역에서 시작','졸본 후보지와 국내성 주변을 살펴봅니다.'],
   [414,'gwang','광개토왕이 넓힌 고구려','요동과 황해 북부가 어떻게 연결됐는지 봅니다.'],
   [475,'gogu-hanseong','장수왕 때의 전성기','요동에서 한강·남한강까지 한 화면에 펼칩니다.'],
-  [612,'salsu','한강을 잃은 뒤의 고구려','6세기 이후 남쪽 경계가 어떻게 달라졌는지 봅니다.'],
+  [528,'gogu-daling','대릉하까지 넓어진 서쪽 경계','요서 동부를 확보했다고 보는 견해와 한강 이남까지 내려간 당시 강역을 봅니다.'],
+  [612,'salsu','수·당과 맞선 고구려','한강 상실 이후의 남쪽 경계와 요동의 방어를 봅니다.'],
   [668,'gogu-fall','고구려의 멸망','당·신라 연합군이 평양성을 함락한 해로 이동합니다.']
  ],
  balhae:[
@@ -39,14 +48,15 @@ Object.assign(northernSeries,{
  ]
 });
 const northernGuides={
- gojoseon:{name:'고조선',year:-400,description:'요서·요동에서 한반도 서북부와 황해로 이어지는 고조선 문명권을 봅니다.',sources:['yoonCivilization','gojExtent','yanFrontier','yoonWiman']},
+ gojoseon:{name:'고조선',year:-400,description:'홍산문화의 옥기에서 출발해 소하연·하가점하층을 거쳐 고조선의 강역과 비파형동검 교류권을 살펴봅니다.',sources:['hongshanRites','hongshanContinuity','hongshanDebate','yoonCivilization','gojExtent','yanFrontier']},
  buyeo:{name:'부여',year:-150,description:'대안·농안과 송눈평원, 지린시, 고구려와 남부여로 이어지는 흐름을 봅니다.',sources:['yoonBuyeo','buyeoExtent','buyeoCenters','buyeoChange']},
- goguryeo:{name:'고구려',year:475,description:'광개토왕과 장수왕이 넓힌 만주·한반도 강역에 윤명철이 주목한 요동만과 장산군도 전략을 더했습니다.',sources:['goguEarly','goguReach','goguPeak','yoonGoguryeo']},
+ goguryeo:{name:'고구려',year:475,description:'광개토왕·장수왕의 만주·한반도 강역을 바탕으로 대릉하와 거란·말갈 방면, 윤명철이 주목한 장산군도까지 살펴봅니다.',sources:['goguEarly','goguPeak','goguSpheres','goguDalingFrontier','yoonGoguryeo']},
  balhae:{name:'발해',year:830,description:'선왕 때의 넓은 강역, 흑룡강·연해주의 접경과 일본으로 이어지는 윤명철의 해륙 교류를 함께 봅니다.',sources:['balPeak','balExtent','balDebate','balRoad','yoonBalhae']}
 };
 for(const [id,year,title,detail,date,source,coordinates] of [
  ['gogu-origins',-37,'고구려의 건국 전승과 초기 도성','《삼국사기》는 추모왕의 건국을 기원전 37년으로 기록합니다. 환런과 지안 일대에는 고구려 초·중기 도성 유적이 남아 있습니다.','기원전 37년 (전승)','goguEarly',[125.41,41.32]],
  ['gogu-hanseong',475,'장수왕의 남진과 한성 함락','평양으로 도읍을 옮긴 장수왕은 475년 백제의 한성을 함락했습니다. 고구려는 남한강·충주 방면까지 진출했고, 백제는 웅진으로 도읍을 옮겼습니다.','475년','goguPeak',[127.11,37.55]],
+ ['gogu-daling',528,'고구려가 요서 동부로 진출하다','북위의 내란을 틈타 525~528년 무렵 고구려가 요서로 진출했습니다. 대릉하 하류와 의무려산 동쪽을 확보했다고 보는 연구가 있습니다. 지도의 윤곽은 이 견해를 반영합니다.','525~528년경','goguDalingFrontier',[121.57,40.89]],
  ['gogu-fall',668,'평양성이 함락되고 고구려가 멸망하다','당과 신라가 고구려를 공격해 평양성을 함락했습니다. 이후 부흥운동이 일어났고, 발해의 건국에도 고구려 유민이 참여했습니다.','668년','goguWars',[125.75,39.03]],
  ['bal-capital',755,'발해 문왕과 상경 용천부','문왕 때 상경으로 도읍을 옮겼습니다. 오늘날 닝안에 남은 궁성과 도로 유적으로 발해 도성의 규모를 살펴볼 수 있습니다.','750년대 무렵','balExtent',[129.18,44.12]],
  ['bal-high',830,'선왕의 발해와 해동성국','선왕 때 북쪽과 동쪽으로 세력이 확대됐습니다. 5경과 여러 교통로를 통해 발해의 통치와 교역이 연결됐으며 이후 대이진 때에도 전성기가 이어졌습니다.','830년 무렵','balPeak',[129.18,44.12]],
@@ -66,10 +76,10 @@ const northeastStages={
   {from:313,name:'고구려',period:'4세기',strength:'low',summary:'낙랑·대방 방면으로 남하해 대동강과 한반도 서북부에 세력을 넓혔습니다. 전연과의 전쟁이 이어졌고, 요동반도 일대의 본격적 확대는 광개토왕 때 이루어졌습니다.',sources:['goguWars','goguReach'],
    center:[126.0,41.0],labelPoint:[126.15,42.5],sites:['gungnae','pyongyang'],links:[['gungnae','pyongyang']],
    outline:[[123.80,41.25],[125.45,42.55],[127.16,43.15],[129.30,43.51],[130.13,42.68],[128.92,40.19],[127.86,39.10],[125.66,38.52],[124.25,39.51],[123.80,41.25]]},
-  {from:405,name:'고구려',period:'5세기 초~475년 무렵',summary:'광개토왕이 요동과 만주로 영역을 넓힌 뒤의 대표 윤곽입니다. 압록강과 요동만이 이어지는 모습은 윤명철이 주목한 장산군도에서도 살펴볼 수 있습니다.',sources:['goguEarly','goguReach','yoonGoguryeo'],
+  {from:405,name:'고구려',period:'5세기 초~474년',summary:'광개토왕이 요동과 만주로 영역을 넓힌 뒤의 대표 윤곽입니다. 압록강과 요동만이 이어지는 모습은 윤명철이 주목한 장산군도에서도 살펴볼 수 있습니다.',sources:['goguEarly','goguReach','yoonGoguryeo'],
    center:[125.3,41.2],labelPoint:[125.6,42.2],sites:['gungnae','liaoyang','pyongyang','changshan'],links:[['gungnae','liaoyang','changshan'],['changshan','bay','pyongyang']],
    outline:[[121.08,39.02],[121.6,40.68],[122.65,42.35],[124.1,43.26],[126.0,43.0],[128.0,44.03],[129.6,44.52],[131.10,43.64],[130.3,42.3],[129.35,40.78],[128.14,39.25],[127.03,38.05],[125.65,38.03],[124.60,38.5],[124.33,39.81],[122.33,39.44],[121.08,39.02]]},
-  {from:475,name:'고구려',period:'475년~6세기 중엽',summary:'장수왕 이후 전성기의 넓은 윤곽입니다. 요하 동쪽 요동, 압록강과 송화강 방면, 남한강과 충주까지 펼쳐 봅니다. 남북 가장자리의 점선은 사료로 짐작한 개략 범위입니다.',sources:['goguPeak','goguReach','yoonGoguryeo'],
+  {from:475,name:'고구려',period:'475~527년',summary:'장수왕 이후 전성기의 넓은 윤곽입니다. 요하 동쪽 요동, 압록강과 송화강 방면, 남한강과 충주까지 펼쳐 봅니다. 이 시기 북쪽과 남쪽 경계는 사료를 바탕으로 개략을 잡았습니다.',sources:['goguPeak','goguReach','yoonGoguryeo'],
    center:[125.8,40.9],labelPoint:[126.6,42.2],sites:['gungnae','liaoyang','pyongyang','chungju','changshan'],links:[['gungnae','liaoyang','changshan'],['changshan','bay','pyongyang'],['pyongyang','chungju']],
    outline:[[121.08,39.02],[121.47,40.76],[122.57,42.30],[124.05,43.53],[125.9,43.28],[127.7,44.31],[129.68,45.13],[131.5,44.40],[130.83,42.70],[129.44,41.13],[128.31,39.46],[128.63,37.5],[128.25,36.78],[127.7,36.8],[126.42,37.02],[125.29,38.07],[124.3,39.82],[122.3,39.4],[121.08,39.02]]},
   {from:551,name:'고구려',period:'6세기 중엽~668년',summary:'백제·신라의 진출 뒤 한강 유역을 잃은 후기의 범위입니다. 요동과 평양 방면은 수·당의 원정에 맞선 주요 방어 공간이었습니다.',sources:['goguWars','goguReach','yoonGoguryeo'],
@@ -101,6 +111,70 @@ Object.assign(northernExtents.earlyGoj,{
 });
 Object.assign(northernExtents.beforeYan,{
  strength:'low',
- summary:'요서 일부부터 요동, 압록강과 한반도 서북부까지 펼친 연의 진출 전 넓은 강역 추정입니다. 윤명철의 해륙 관점에서 문명권을 함께 보되, 요서 쪽 정치적 경계는 특히 불확실합니다.',
+ summary:'연의 동쪽 진출 이전의 넓은 강역 추정입니다. 요서 일부부터 요동, 압록강과 한반도 서북부까지 표시했습니다. 대릉하까지 통치했는지는 견해가 갈립니다.',
  outline:[[117.7,40.62],[118.75,41.79],[120.11,42.59],[122.73,43.17],[124.77,43.04],[126.64,42.58],[127.85,41.64],[128.17,40.32],[127.11,38.99],[125.9,38.17],[124.34,39.42],[122.02,39.6],[120.88,40.29],[119.02,39.81],[117.7,40.62]]
 });
+
+// Hand-drawn envelopes of the surveyed districts and historical spheres.
+// The boundaries are deliberately generalized across the selected periods.
+const liaoxiCultureOutline=[
+ [117.78,41.03],[118.17,42.31],[119.05,43.33],[120.66,43.52],[121.47,42.87],
+ [122.09,42.06],[121.45,41.18],[120.74,40.65],[119.41,40.66],[117.78,41.03]
+];
+const earlyLiaoxiCultures=[
+ {from:-4500,to:-3000,name:'홍산문화',period:'기원전 4500~3000년경',event:'hongshan-jade',
+  labelPoint:[120.2,42.26],sites:['niuheliang','hongshanhou','weijiawopu'],artifact:'hongshan-jade',
+  summary:'대릉하와 서요하 일대의 주요 유적 분포를 개략으로 그렸습니다. 박선희와 송옥진은 제의·복식·토기 등에서 고조선 형성으로 이어지는 요소를 찾았습니다. 시대 사이의 간격과 직접 계승 여부에는 이견이 있습니다.',
+  sources:['hongshanSurvey','hongshanSites','hongshanRites','hongshanContinuity','hongshanDebate'],
+  outline:liaoxiCultureOutline},
+ {from:-3000,to:-2000,name:'소하연문화',period:'기원전 3천년기',event:'xiaoheyan-culture',
+  labelPoint:[119.49,42.03],sites:[],
+  summary:'츠펑과 대릉하 일대의 소하연문화로 이어지는 시기입니다. 츠펑 공동조사에서 확인된 이 시기 유물은 홍산문화보다 드뭅니다. 지도 면은 관련 유적이 알려진 요서의 개략 범위입니다.',
+  sources:['chifengSurvey','hongshanContinuity'],
+  outline:[[118.04,41.37],[118.19,42.52],[119.13,43.15],[120.63,43.07],[121.55,42.46],[121.3,41.57],[120.18,41.04],[118.81,41.04],[118.04,41.37]]},
+ {from:-2000,to:-1200,name:'하가점하층문화',period:'기원전 2000~1200년경',event:'lower-xiajiadian',
+  labelPoint:[119.63,41.95],sites:[],
+  summary:'츠펑과 대릉하 유역에는 초기 청동기 시대의 취락과 묘지가 남아 있습니다. 일부 연구는 이 문화를 초기 고조선과 연결합니다. 지도는 츠펑 조사 편년에 따라 유적이 분포한 주요 지역을 개략적으로 보여 줍니다.',
+  sources:['chifengSurvey','xiajiadianBurial','hongshanContinuity'],
+  outline:[[117.69,40.86],[117.94,42.44],[118.92,43.42],[120.5,43.38],[121.83,42.75],[122.04,41.74],[121.24,40.96],[119.81,40.60],[118.57,40.61],[117.69,40.86]]}
+];
+const gojoseonCulturalReach={
+ name:'고조선 관련 청동기 문화권',label:'청동기 교류권',labelPoint:[120.1,42.44],period:'기원전 1천년기 전반~4세기 무렵',
+ summary:'윤명철이 주목한 해륙 문명권과 비파형동검의 분포를 함께 볼 수 있게 했습니다. 요서의 대릉하와 요동, 송화강, 한반도 서북부를 연결하고 남쪽 송국리에는 별도 출토 지점을 표시했습니다. 연과 맞서기 전 대릉하 유역까지 고조선의 통치가 미쳤는지는 견해가 갈립니다.',
+ sources:['yoonCivilization','gojExtent','bronzeNetwork','hongshanContinuity'],
+ outline:[[117.6,40.77],[118.4,42.30],[119.64,43.34],[121.24,43.72],[123.61,44.18],[126.66,44.45],[128.55,43.63],[129.02,41.84],[128.25,40.04],[127.82,38.67],[126.46,37.86],[125.15,37.92],[124.26,39.26],[121.81,39.65],[120.8,40.08],[118.71,39.72],[117.6,40.77]]
+};
+const goguryeoReach={
+ name:'고구려의 군사·외교 영향권',label:'고구려 영향권',labelPoint:[126.25,45.35],period:'5~6세기의 대표 범위',
+ summary:'광개토왕 이후 고구려의 군사 활동이 대릉하 방면에 닿았고, 거란과 말갈 일부에도 세력이 미쳤습니다. 바깥 점선은 이 북방 접경의 개략 범위입니다. 요동만·장산군도와 황해 쪽은 윤명철이 연구한 해양 전략을 점선 항로로 표시합니다.',
+ sources:['goguSpheres','goguDalingCampaign','goguDalingFrontier','yoonGoguryeo'],
+ outline:[[119.59,41.41],[120.05,43.16],[121.44,44.77],[123.34,45.79],[126.59,46.19],[128.91,46.61],[131.98,46.13],[133.64,44.86],[133.34,43.34],[131.03,41.75],[128.31,40.61],[125.3,40.42],[123.1,40.78],[121.4,40.87],[119.59,41.41]]
+};
+function northernCultureAt(year){
+ return earlyLiaoxiCultures.find(culture=>culture.from<=year&&year<culture.to);
+}
+function northernInfluenceAt(topic,year){
+ if(topic==='gojoseon'&&year>=-900&&year<-300)return gojoseonCulturalReach;
+ if(topic==='goguryeo'&&year>=405&&year<600)return goguryeoReach;
+ return null;
+}
+
+// The 6th-century western frontier is a wider reconstruction. The northern
+// and southern outlines follow the corresponding before/after Han River stages.
+const goguryeoWesternFrontier=[[121.5,39.42],[121.64,39.80],[122.07,40.37],[122.23,40.68],[122.03,40.87],[121.55,40.85],[121.47,41.24],[121.57,41.62],[121.97,42.42],[123.16,43.14]];
+const goguryeoStages=northeastStages.goguryeo;
+const goguryeoPeakStage=goguryeoStages.find(stage=>stage.from===475);
+const goguryeoLaterStage=goguryeoStages.find(stage=>stage.from===551);
+function withDalingFrontier(stage,from,period,summary){
+ const [coastalAnchor]=stage.outline;
+ return {...stage,from,period,summary,center:[125.2,41.8],
+  sources:[...stage.sources,'goguSpheres','goguDalingFrontier','goguDalingDebate'],
+  sites:[...stage.sites,'dalingFrontier'],
+  outline:[coastalAnchor,...goguryeoWesternFrontier,...stage.outline.slice(3)]};
+}
+goguryeoStages.splice(-1,1,
+ withDalingFrontier(goguryeoPeakStage,528,'6세기 전반 · 528~550년',
+  '요서 동부의 대릉하 하류와 의무려산 동쪽부터 남한강·충주까지 이어지는 넓은 해석입니다. 서쪽의 정확한 경계에는 이견이 있습니다.'),
+ withDalingFrontier(goguryeoLaterStage,551,'6세기 중·후반 · 551~599년',
+  '한강 유역을 잃은 뒤의 남쪽 경계를 반영했습니다. 서쪽은 요서 동부를 확보했다고 보는 견해를 적용했습니다.'),
+ {...goguryeoLaterStage,from:600,period:'7세기~668년',summary:'수·당과 맞선 시기의 요동과 평양 방면을 보여 줍니다. 7세기 전반 요서 일대의 세력 변화 시점은 자료가 거칠어 600년을 지도 전환의 기준으로 삼았습니다.',sources:[...goguryeoLaterStage.sources,'goguSpheres']});

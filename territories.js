@@ -146,6 +146,10 @@ function applyTerritories(data, year) {
  $('#territory-density').hidden=Boolean(activeWar());
  scheduleMap();
 }
+function missingTerritoryStatus(){
+ return northernActive()&&state.northernView!=='atlas'&&northernCultureAt(state.year)
+  ?'유적 분포 자료':'이 시기의 경계 자료 없음';
+}
 function refreshTerritories(immediate = false) {
  const year = territoryState.on ? territorySnapshot(state.year) : null;
  const chunk = territoryChunks[year];
@@ -163,7 +167,7 @@ function refreshTerritories(immediate = false) {
  }
  if (year === null) {
   $('#territory-density').hidden=true;
-  indicateTerritories('이 시기의 경계 자료 없음');
+  indicateTerritories(missingTerritoryStatus());
   return;
  }
  const cached = territoryCache.get(chunk);

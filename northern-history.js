@@ -1,4 +1,12 @@
 Object.assign(sources,{
+ hongshanSurvey:['Peterson 외 · 홍산문화 취락 조사와 연대','https://doi.org/10.1073/pnas.1000949107'],
+ hongshanSites:['유네스코 잠정목록 · 우하량과 홍산문화 유적','https://whc.unesco.org/en/tentativelists/5804/'],
+ chifengSurvey:['츠펑 공동 발굴·조사단 · 소하연과 하가점하층의 편년','https://sites.pitt.edu/~ccapubs/books/ca002.html'],
+ xiajiadianBurial:['동북아역사논총 · 하가점하층문화 대전자 묘지','https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART002826274'],
+ hongshanRites:['박선희 · 복식과 제의로 본 고조선문명과 홍산문화','https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART002010114'],
+ hongshanContinuity:['송옥진 · 고고학으로 살펴본 홍산문화와 고조선','https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART003031649'],
+ hongshanDebate:['김정열 · 우하량 유적을 중심으로 본 홍산문화론','https://ssu.scholarworks.kr/item/0c8ea48b-9971-4fe3-9616-d0029e4a9504'],
+ bronzeNetwork:['국사편찬위원회 · 요령과 한반도의 비파형동검','https://contents.history.go.kr/mobile/kc/view.do?levelId=kc_r000300'],
  yoonCivilization:['윤명철, 고조선문명권과 해륙활동 · 국사편찬위원회 서지와 목차','https://db.history.go.kr/id/hb_184_01_000036'],
  yoonWiman:['윤명철 · 위만조선의 역사와 멸망','https://www.imaeil.com/page/view/2025030410251718162'],
  yoonBuyeo:['윤명철 · 부여의 터와 산업','https://www.imaeil.com/page/view/2025060112391092197'],
@@ -12,6 +20,9 @@ Object.assign(sources,{
 });
 
 const northernEvents=[
+ ['hongshan-jade',-3500,'홍산문화의 옥기와 우하량 제의 유적','society','요서 대릉하·서요하 유역에서 발전한 신석기 문화입니다. 우하량에서는 제단·돌무지무덤·여신묘와 옥기가 발견됐습니다. 박선희는 복식과 제의에서, 송옥진은 후속 문화의 토기와 취락에서 고조선 형성으로 이어지는 단서를 찾았습니다. 고고학적 유사성이 직접 계승까지 뒷받침하는지는 연구자마다 해석이 다릅니다.','기원전 4500~3000년경','hongshanSurvey',[119.4525,41.2708]],
+ ['xiaoheyan-culture',-2700,'홍산 이후의 소하연문화','society','홍산문화와 하가점하층문화 사이에 놓인 요서의 후기 신석기 문화입니다. 츠펑 조사에서는 소하연 단계의 유물이 드물고, 지역별 전환 시기와 계승 관계는 연구 중입니다.','기원전 3천년기 · 츠펑 조사 편년','chifengSurvey',[118.98,42.27]],
+ ['lower-xiajiadian',-1700,'하가점하층문화의 석성 취락과 토기','society','요서와 내몽골 동남부의 초기 청동기 문화입니다. 석성 취락과 대전자 묘지의 채색 토기가 대표적입니다. 이를 초기 고조선과 연결하는 견해가 있고, 국가의 성립 및 영역을 판단하는 기준에는 차이가 있습니다.','기원전 2000~1200년경 · 츠펑 조사 편년','xiajiadianBurial',[118.95,42.24]],
  ['goj-network',-800,'고조선이 형성되던 여러 지역','state','윤명철은 요서·요동과 압록강·대동강·송화강 등 여러 수계를 검토하고, 발해만과 황해까지 연결되는 해륙 문명권을 제안합니다. 지도에서 기원전 800년은 초기 여러 지역을 둘러보는 대표 시점입니다. 유물의 분포와 교류의 범위가 같은 국가의 지배 영역을 뜻하지는 않습니다.','기원전 1천년기 전반 · 시기 개괄','yoonCivilization',[121.8,40.9]],
  ['goj-yan-frontier',-250,'연의 동쪽 진출과 고조선의 경계','war','『위략』은 연 장수 진개가 고조선의 서쪽을 공격해 땅을 빼앗고 만번한을 경계로 삼았다고 전합니다. 연의 물질문화가 확산된 요동 중부와 세형동검문화가 이어진 요동 동부를 비교해 천산산맥 부근을 접경으로 보는 견해가 있습니다.','기원전 3세기 무렵 · 변화 뒤의 대표 시점','yanFrontier',[123.65,41.15]],
  ['buyeo-rise',-150,'고조선과 나란히 등장하는 부여','state','부여라는 이름은 중국의 이른 문헌에 등장합니다. 윤명철은 위만조선과 겹치는 시기에 부여가 존재했다고 보고, 눈강과 송화강이 합류하는 대안(다안)과 농안 일대를 주목합니다. 초기 국가 성립 연대와 중심지에는 여러 해석이 있습니다. 이승호는 두 나라가 전한을 사이에 두고 경쟁했다고 해석합니다.','기원전 2세기경 · 대표 시점','yoonFive',[124.3,45.6]],
@@ -31,7 +42,9 @@ events.sort((a,b)=>a.year-b.year);
 
 const northernSeries={
  gojoseon:[
-  [-2333,'goj','건국 전승','단군과 기원전 2333년 전승을 읽습니다.'],
+  [-3500,'hongshan-jade','홍산문화 · 우하량의 옥기','요서의 옥기와 제의에서 고조선의 선행 배경을 찾는 견해를 봅니다.'],
+  [-2700,'xiaoheyan-culture','소하연문화 · 홍산 이후','홍산과 초기 청동기 사이의 요서로 이동합니다.'],  [-2333,'goj','건국 전승','단군과 기원전 2333년 전승을 읽습니다.'],
+  [-1700,'lower-xiajiadian','하가점하층문화 · 요서의 초기 청동기','석성 취락과 채색 토기가 고조선 형성과 어떻게 연결되는지 살펴봅니다.'],
   [-800,'goj-network','고조선 문명권의 여러 중심','요서·요동에서 압록강·대동강과 송화강까지 함께 봅니다.'],
   [-400,'goj-early','연의 진출 전 고조선','요서·요동에서 한반도 서북부까지 이어지는 넓은 시나리오를 봅니다.'],
   [-250,'goj-yan-frontier','연의 진출 이후','서쪽 추정 범위가 줄어든 모습을 비교합니다.'],
@@ -50,12 +63,17 @@ const northernSeries={
 };
 
 const northernViews={
- yoon:'추정 영토',
+ yoon:'영토·영향권',
  routes:'윤명철 해륙 교류',
  comparison:'중심지 비교',
  atlas:'기존 영토 자료'
 };
 const northernSites={
+ niuheliang:{name:'우하량 유적',geo:[119.4525,41.2708],detail:'홍산문화 후기의 제의·매장 중심지입니다. 제단과 돌무지무덤, 여신묘, 옥기가 확인됐습니다.',source:'hongshanSites',compare:'hongshanRites',artifact:'hongshan-jade'},
+ hongshanhou:{name:'홍산후 유적',geo:[118.9914,42.3219],detail:'홍산문화의 이름이 유래한 유적입니다. 반지하 주거지와 토기·석기·골기가 발견됐습니다.',source:'hongshanSites'},
+ weijiawopu:{name:'웨이자워푸 유적',geo:[118.9615,42.1402],detail:'츠펑 남쪽의 홍산문화 취락입니다. 100기 넘는 반지하 집터와 저장 구덩이가 발굴됐습니다.',source:'hongshanSites'},
+ chaoyangBronze:{name:'차오양 · 청동기',geo:[120.45,41.57],detail:'차오양의 십이대영자 등에서 비파형동검이 출토됐습니다. 요서 청동기 문화의 대표 지점입니다.',source:'bronzeNetwork'},
+ songgukri:{name:'부여 송국리 · 동검',geo:[126.94,36.26],detail:'비파형동검이 출토된 청동기 유적입니다. 한반도 남부 청동기 교류를 보여 주는 지점입니다.',source:'bronzeNetwork',artifact:'dagger'},
  west:{name:'요서',geo:[119.9,41.35],kind:'area',detail:'윤명철이 고조선 형성과 해륙 교류를 살핀 서쪽 지역입니다. 요서의 청동기 문화와 고조선의 구체적인 관계·시기에는 견해 차이가 있습니다.',source:'yoonCivilization'},
  shandong:{name:'산둥 연안',geo:[120.7,37.85],kind:'area',detail:'윤명철이 지목한 발해만을 사이에 둔 건너편 교류 지역입니다. 주변의 해안과 바닷길은 교류 공간의 개략을 보여 줍니다.',source:'yoonWiman'},
  liao:{name:'요하·요동',geo:[122.45,41.3],kind:'area',detail:'요하와 요동반도는 만주 내륙과 발해만을 연결합니다. 윤명철은 이 일대를 고조선 문명권과 위만조선의 핵심 공간으로 봅니다.',source:'yoonCivilization'},

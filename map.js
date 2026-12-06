@@ -64,8 +64,9 @@ function drawMap(){
  if(ice)paintPaleoCoast(draw);
  const regionalLayers=state.northernView!=='atlas'&&territoryState.on?northernLayers():[];
  const polities=ice?[]:mapTerritories();
- const showRegionalMap=regionalLayers.length>0;
+ const showRegionalMap=regionalLayers.some(layer=>!layer.culture);
  const regionalCloseup=showRegionalMap&&(state.focus==='east'||mapState.scale>=4);
+ const cultureEvent=regionalLayers.find(layer=>layer.culture)?.culture.event;
  const war=activeWar();
  if(polities.length){
   for(const entry of polities){
@@ -83,7 +84,7 @@ function drawMap(){
  const spotlight=byId.get(state.id);
  const iceRecord=spotlight&&spotlight.id==='glacial-europe';
  const {rows,currentRoutes}=ice&&!iceRecord?{rows:[],currentRoutes:[]}:visibleMapContent();
- const markers=rows.filter(row=>!regionalCloseup||row.key!=='kr').map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
+ const markers=rows.filter(row=>row.key!=='kr'||(!regionalCloseup&&(!cultureEvent||cultureEvent!==row.event?.id))).map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
   .filter(({row,geo})=>geo&&front(geo)&&(state.focus==='all'||stopAt()||row.key==='kr'||row.event?.id===state.id||d3.geoDistance(focusRegion().center,geo)<=.7));
  const recordPoints=markers.map(({geo})=>projection(geo));
  ancientSitePoints=ice?[]:visibleAncientSites(projection,front,recordPoints);
@@ -502,10 +503,16 @@ function centerComparison(id){
  if(!id&&northernActive()&&(state.northernTopic||state.focus==='east')){
   const stage=northeastStages.balhae[0].from<=state.year
    ?northeastStageAt('balhae',state.year):northeastStageAt('goguryeo',state.year);
+  const culture=northernCultureAt(state.year);
+  if(culture){
+   const [lon,lat]=culture.labelPoint;
+   Object.assign(mapState,{lon,lat,scale:mapState.mode==='flat'?15:12});
+   return;
+  }
   const early=state.year<-194;
   const useStage=stage&&state.northernTopic!=='buyeo';
-  const [lon,lat]=useStage?stage.center:early?[122.2,40.1]:[123.8,42.6];
-  const scale=(useStage?6.6:early?6.4:4.65)*(mapState.mode==='flat'?1.38:1);
+  const [lon,lat]=useStage?stage.center:early?[122.3,41.0]:[123.8,42.6];
+  const scale=(useStage?6.6:early?6.7:4.65)*(mapState.mode==='flat'?1.38:1);
   Object.assign(mapState,{lon,lat,scale});
   return;
  }

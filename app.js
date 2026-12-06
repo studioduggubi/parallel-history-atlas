@@ -127,8 +127,9 @@ function visitIcePlace(id){
  render({center:true});
 }
 function northernActive(){
- return !state.tour&&['east','all'].includes(state.focus)&&state.year>=-900&&state.year<926&&
-  (state.year<668||state.year>=698);
+ const year=state.year;
+ return !state.tour&&['east','all'].includes(state.focus)&&
+  (Boolean(northernCultureAt(year))||(year>=-900&&(year<668||(year>=698&&year<926))));
 }
 function isGojoseonComparisonYear(year){
  return year>=-2333&&year<=-108;
@@ -136,13 +137,16 @@ function isGojoseonComparisonYear(year){
 function sameYearEuropeButton(year){
  return '<button type="button" data-ancient-europe-year="'+year+'">'+safe(yearText(year))+' 유럽 보기</button>';
 }
+function northernReferences(ids){
+ return '<p class="northern-references">'+ids.map(key=>sourceLink(sources[key])).join(' · ')+'</p>';
+}
 function northernSeriesGuide(topic){
  const guide=northernGuides[topic];
  const steps=northernSeries[topic].map(([year,id,title,description])=>
   '<button type="button" class="ice-stop" data-north-topic="'+topic+'" data-north-year="'+year+'"><small>'+
   safe(dateText(byId.get(id)))+'</small><strong>'+safe(title)+'</strong><span>'+safe(description)+'</span></button>').join('');
- showPanel(guide.name,'<p>'+safe(guide.description)+'</p><div class="trail-link">'+steps+'</div><p>'+
-  guide.sources.map(key=>sourceLink(sources[key])).join(' · ')+'</p>'+northernGuideLinks()+
+ showPanel(guide.name,'<p>'+safe(guide.description)+'</p><div class="trail-link">'+steps+'</div>'+
+  northernReferences(guide.sources)+northernGuideLinks()+
   '<div class="modal-actions">'+(topic==='gojoseon'?sameYearEuropeButton(isGojoseonComparisonYear(state.year)?state.year:guide.year):'')+
   '<button type="button" data-korean-history>한국사 연표</button></div>');
 }
@@ -163,11 +167,11 @@ function visitNorthern(topic,year){
  setPlaying(false);
  fineRange=fineWindow(year);
  selectYear(year,{event:byId.get(step[1])});
- setRecordPanel(!northernExtentFor(topic,year));
+ setRecordPanel(!northernExtentFor(topic,year)&&!northernCultureAt(year));
 }
 function showNorthernViews(){
  const details={
-  yoon:'채색 면으로 시대별 추정 강역을 봅니다. 전성기 고구려와 발해는 반투명 점선으로 해륙 활동도 표시합니다.',
+  yoon:'진한 채색은 추정 강역, 옅은 점선은 문화 교류와 군사·외교 영향권입니다. 보라색은 요서 선사 유적 분포입니다.',
   routes:'황해와 동해의 항로, 요동과 송화강의 육로를 강조합니다.',
   comparison:'도성과 중심지 후보를 표시합니다.',
   atlas:'Cliopatria에서 제공하는 추정 강역으로 비교합니다.'
@@ -180,22 +184,35 @@ function showNorthernViews(){
  const locations=visibleIds.map(id=>'<button type="button" data-northern-site="'+id+'">'+safe(northernSites[id].name)+'</button>').join('');
  const places=locations?'<details><summary>지도 속 장소</summary><div class="modal-actions">'+locations+'</div></details>':'';
  showPanel('고대 동북아 지도 보기','<div class="trail-link">'+options+'</div>'+
-  '<p>채색 면과 바깥 테두리는 여러 사료와 연구를 종합해 이 지도에서 재구성한 추정 범위입니다. 해륙 교류선은 윤명철의 해석과 사료에서 확인되는 연결을 개략적으로 보여 줍니다.</p>'+
+  '<p>각 영역을 누르면 지도에 반영한 연구와 해석을 볼 수 있습니다.</p>'+
   places+northernGuideLinks());
+}
+function showNorthernCulture(culture){
+ showPanel(culture.name,'<p class="card-label">유적 분포 · '+safe(culture.period)+'</p>'+
+  renderArtifact(culture.artifact)+'<p>'+safe(culture.summary)+'</p>'+
+  '<div class="modal-actions"><button type="button" data-north-guide="gojoseon">홍산문화에서 고조선까지</button></div>'+
+  northernReferences(culture.sources));
+}
+function showNorthernReach(topic,reach){
+ showPanel(reach.name,'<p class="card-label">'+safe(reach.period)+'</p>'+
+  renderArtifact(topic==='gojoseon'?'dagger':null)+'<p>'+safe(reach.summary)+'</p>'+
+  '<div class="modal-actions"><button type="button" data-northern-extent="'+topic+'">추정 강역 보기</button>'+
+  '<button type="button" data-north-guide="'+topic+'">시대별 기록</button></div>'+northernReferences(reach.sources));
 }
 function showNorthernExtent(topic){
  const extent=northernExtentFor(topic,state.year);
  if(!extent){northernSeriesGuide(topic);return;}
  const type=extent===northernExtents.earlyGoj?'추정 문명권':'추정 강역';
+ const reach=northernInfluenceAt(topic,state.year);
  showPanel(extent.name,'<p class="card-label">'+type+' · '+safe(extent.period)+'</p>'+
   renderArtifact(topic==='gojoseon'?'dagger':topic==='buyeo'?'songhua':null)+'<p>'+safe(extent.summary)+'</p>'+
   '<div class="modal-actions"><button type="button" data-north-guide="'+topic+'">시대별 기록</button>'+
-  (topic==='gojoseon'?sameYearEuropeButton(state.year):'')+'</div><p>'+
-  extent.sources.map(id=>sourceLink(sources[id])).join(' · ')+'</p>');
+  (reach?'<button type="button" data-northern-reach="'+topic+'">'+safe(reach.label)+' 보기</button>':'')+
+  (topic==='gojoseon'?sameYearEuropeButton(state.year):'')+'</div>'+northernReferences(extent.sources));
 }
 function showNorthernSite(id){
  const place=northernSites[id];
- showPanel(place.name,renderArtifact(id==='jilin'?'songhua':null)+'<p>'+safe(place.detail)+'</p><p>'+sourceLink(sources[place.source])+
+ showPanel(place.name,renderArtifact(place.artifact||(id==='jilin'?'songhua':null))+'<p>'+safe(place.detail)+'</p><p>'+sourceLink(sources[place.source])+
   (place.compare?' · '+sourceLink(sources[place.compare]):'')+'</p>');
 }
 function showRegions(){
@@ -332,7 +349,8 @@ function showKoreanHistory(){
   return '<button type="button" class="ice-stop" data-korean-stop="'+id+'" aria-current="'+current+'"><small>'+
    safe(yearText(year))+'</small><strong>'+safe(label)+'</strong><span>'+safe(summary)+'</span></button>';
  }).join('');
- showPanel('한국사','<details><summary>고대 국가별 기록</summary>'+northernGuideLinks()+'</details>'+
+ showPanel('한국사','<div class="modal-actions"><button type="button" data-north-guide="gojoseon">홍산문화에서 고조선까지</button></div>'+
+  '<details><summary>고대 국가별 기록</summary>'+northernGuideLinks()+'</details>'+
   '<div class="trail-link korean-chapters">'+stops+'</div><div class="modal-actions">'+
   '<button type="button" data-region-story="kr">이 무렵 한반도 기록</button></div>');
 }
@@ -405,14 +423,16 @@ function render({center=false,announce=true,locate=null}={}){
  $('.ice-tools').hidden=Boolean(tour);
  $('#ice-controls').hidden=!ice;
  $('#northern-controls').hidden=!northernActive();
- $('#northern-view').textContent=northernViews[state.northernView];
+ const culture=northernCultureAt(state.year);
+ $('#northern-view').textContent=culture&&state.northernView!=='atlas'?culture.name:northernViews[state.northernView];
+ const reach=northernInfluenceAt('gojoseon',state.year)||northernInfluenceAt('goguryeo',state.year);
  const switchContinent=$('#same-year-continent');
  switchContinent.hidden=Boolean(tour)||!isGojoseonComparisonYear(state.year)||!['all','east','europe','med'].includes(state.focus);
  switchContinent.textContent=['europe','med'].includes(state.focus)?'같은 해 동아시아':'같은 해 유럽';
  $('#northern-key').textContent={
-  yoon:'추정 경계 · 교류로',
-  routes:'점선 · 해륙 교류',
-  comparison:'점 · 도성과 중심지 후보',
+  yoon:culture?'보라 · 유적 분포':reach?'진한 면 · 강역 / 점선 · 영향권':'추정 경계 · 교류로',
+  routes:culture?'보라 · 유적 분포':'점선 · 해륙 교류',
+  comparison:culture?'보라 · 유적 분포':'점 · 도성과 중심지 후보',
   atlas:'채색 · 추정 영토'
  }[state.northernView];
  $('.map-info').hidden=ice;
@@ -833,7 +853,7 @@ function visitYear(year){
  state.returnTo=null;
  setPlaying(false);
  if(isIceYear(year)&&!isIceYear(state.year))timeMode='ice';
- if(year<-2333||year>=926)state.northernTopic=null;
+ if(year<-4500||year>=926)state.northernTopic=null;
  fineRange=timeMode==='fine'?fineWindow(year):fineRange;
  selectYear(year,{center:wasTour});
 }
@@ -947,10 +967,18 @@ document.addEventListener('click',e=>{
   chooseRegion('europe');
  }
  if(d.northernSite)showNorthernSite(d.northernSite);
+ if(d.northernExtent)showNorthernExtent(d.northernExtent);
+ if(d.northernReach){
+  const reach=northernInfluenceAt(d.northernReach,state.year);
+  if(reach)showNorthernReach(d.northernReach,reach);
+ }
  if(d.northernView){
   state.northernView=d.northernView;
   dialog.close();
   render();
+  if(northernCultureAt(state.year)&&territorySnapshot(state.year)===null&&territoryState.on){
+   indicateTerritories(missingTerritoryStatus());
+  }
   $('#northern-view').focus({preventScroll:true});
  }
  if('iceGuide' in d)iceGuide();
@@ -1027,7 +1055,11 @@ if(Object.hasOwn(warCampaigns,linkedWar)){
  const campaign=warCampaigns[linkedWar];
  const year=Number(atlasParams.get('year'));
  visitWar(linkedWar,year>=campaign.start&&year<=campaign.end&&Number.isInteger(year)?year:campaign.defaultYear,atlasParams.get('theater')||'europe');
-}else if(Object.hasOwn(northernGuides,linkedNorthernTopic))visitNorthern(linkedNorthernTopic,northernGuides[linkedNorthernTopic].year);
+}else if(Object.hasOwn(northernGuides,linkedNorthernTopic)){
+ const linkedYear=parseYear(atlasParams.get('year')||'');
+ const step=northernSeries[linkedNorthernTopic].find(([year])=>year===linkedYear);
+ visitNorthern(linkedNorthernTopic,step?.[0]??northernGuides[linkedNorthernTopic].year);
+}
 else if(linkedKorea==='timeline'){
  render({announce:false});
  showKoreanHistory();
