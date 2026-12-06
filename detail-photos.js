@@ -110,7 +110,7 @@ function lookupWikipediaArticle(title,language){
  if(!wikipediaArticles.has(key)){
   const host=language==='en'?'en.wikipedia.org':'ko.wikipedia.org';
   const request=queryWikimedia(host,{titles:title,prop:'pageimages|pageprops|images|langlinks',
-   piprop:'name',pilicense:'free',ppprop:'disambiguation',imlimit:'30',lllang:'ko',redirects:'1'
+   piprop:'name',pilicense:'free',ppprop:'disambiguation|wikibase_item',imlimit:'30',lllang:'ko',redirects:'1'
   }).then(([page])=>page&&!page.missing&&page.pageprops?.disambiguation===undefined?page:null).catch(error=>{
    wikipediaArticles.delete(key);
    throw error;
@@ -161,20 +161,40 @@ function loadDetailPhotos(scope){
  for(const box of scope.querySelectorAll(':is([data-detail-photo],[data-photo-article]):not([data-photo-started])')){
   box.dataset.photoStarted='';
   const {detailPhoto,photoArticle,photoLanguage}=box.dataset;
+  const deadline=Date.now()+14000;
+  let expired=false;
+  const timer=setTimeout(()=>{expired=true;fallback();},14000);
   const fallback=()=>{
+   clearTimeout(timer);
    if(!box.isConnected)return;
    box.innerHTML='<a href="'+safe(box.dataset.photoSearch)+'" target="_blank" rel="noopener">위키미디어에서 사진 찾아보기 ↗</a>';
   };
   const render=(photos,caption,onEmpty=fallback)=>{
-   if(!box.isConnected)return;
+   if(expired||!box.isConnected)return;
    const [photo,...remaining]=photos.filter(Boolean);
    if(!photo){onEmpty();return;}
-   box.innerHTML='<figure class="artifact-photo"><a href="'+safe(photo.original)+'" target="_blank" rel="noopener">'+
-    '<img alt="'+safe(caption)+'" decoding="async"></a><figcaption><strong>'+safe(caption)+'</strong>'+
-    '<span>'+sourceLink([photo.artist?photo.artist+' · 원본':'위키미디어 원본',photo.original])+' · '+
-    (photo.licenseUrl?sourceLink([photo.license,photo.licenseUrl]):safe(photo.license))+'</span></figcaption></figure>';
-   const img=box.querySelector('img');
-   img.addEventListener('error',()=>render(remaining,caption,onEmpty),{once:true});
+   const img=new Image();
+   img.alt=caption;
+   img.decoding='async';
+   const next=()=>{
+    clearTimeout(wait);
+    img.onload=null;
+    img.onerror=null;
+    render(remaining,caption,onEmpty);
+   };
+   const wait=setTimeout(next,Math.min(4000,Math.max(0,deadline-Date.now())));
+   img.onerror=next;
+   img.onload=()=>{
+    clearTimeout(wait);
+    if(expired||!box.isConnected)return;
+    if(!img.naturalWidth||!img.naturalHeight){next();return;}
+    clearTimeout(timer);
+    box.innerHTML='<figure class="artifact-photo"><a href="'+safe(photo.original)+'" target="_blank" rel="noopener"></a>'+
+     '<figcaption><strong>'+safe(caption)+'</strong>'+
+     '<span>'+sourceLink([photo.artist?photo.artist+' · 원본':'위키미디어 원본',photo.original])+' · '+
+     (photo.licenseUrl?sourceLink([photo.license,photo.licenseUrl]):safe(photo.license))+'</span></figcaption></figure>';
+    box.querySelector('figure > a').append(img);
+   };
    img.src=photo.thumb;
   };
   const caption='관련 그림·사진 · 시기와 장소는 원본 참고';

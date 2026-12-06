@@ -192,16 +192,24 @@ function showNorthernViews(){
   places+northernGuideLinks());
 }
 function showNorthernCulture(culture){
+ const event=byId.get(culture.event);
+ const history=cultureHistories[culture.event];
+ historyDetail={...event,title:culture.name,artifact:culture.artifact,history,period:culture.period};
  showPanel(culture.name,'<p class="card-label">유적 분포 · '+safe(culture.period)+'</p>'+
+  entityHistoryMarkup(cultureHistories[culture.event],culture.period,'자료로 보는 시기')+
   renderArtifact(culture.artifact)+'<p>'+safe(culture.summary)+'</p>'+
-  '<div class="modal-actions"><button type="button" data-north-guide="gojoseon">홍산문화에서 고조선까지</button>'+
+  '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button>'+
+  '<button type="button" data-north-guide="gojoseon">홍산문화에서 고조선까지</button>'+
   '<button type="button" data-culture-index>같은 시대 세계 문화</button></div>'+
   northernReferences(culture.sources));
 }
 function showNorthernReach(topic,reach){
+ const history=northernPolityHistories[topic];
+ historyDetail={title:northernGuides[topic].name,topic,year:state.year,detail:reach.summary,history,period:reach.period};
  showPanel(reach.name,'<p class="card-label">'+safe(reach.period)+'</p>'+
   renderArtifact(topic==='gojoseon'?'dagger':null)+'<p>'+safe(reach.summary)+'</p>'+
-  '<div class="modal-actions"><button type="button" data-northern-extent="'+topic+'">추정 강역 보기</button>'+
+  '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button>'+
+  '<button type="button" data-northern-extent="'+topic+'">추정 강역 보기</button>'+
   '<button type="button" data-north-guide="'+topic+'">시대별 기록</button></div>'+northernReferences(reach.sources));
 }
 function showNorthernExtent(topic){
@@ -209,16 +217,26 @@ function showNorthernExtent(topic){
  if(!extent){northernSeriesGuide(topic);return;}
  const type=extent===northernExtents.earlyGoj?'추정 문명권':'추정 강역';
  const reach=northernInfluenceAt(topic,state.year);
+ const history=northernPolityHistories[topic];
+ historyDetail={title:northernGuides[topic].name,topic,year:state.year,detail:extent.summary,history,period:extent.period};
  showPanel(extent.name,'<p class="card-label">'+type+' · '+safe(extent.period)+'</p>'+
+  entityHistoryMarkup(history,'','존속 시기')+
   renderArtifact(topic==='gojoseon'?'dagger':topic==='buyeo'?'songhua':null)+'<p>'+safe(extent.summary)+'</p>'+
-  '<div class="modal-actions"><button type="button" data-north-guide="'+topic+'">시대별 기록</button>'+
+  '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button>'+
+  '<button type="button" data-north-guide="'+topic+'">시대별 기록</button>'+
   (reach?'<button type="button" data-northern-reach="'+topic+'">'+safe(reach.label)+' 보기</button>':'')+
-  (topic==='gojoseon'?sameYearEuropeButton(state.year):'')+'</div>'+northernReferences(extent.sources));
+  (topic==='gojoseon'?sameYearEuropeButton(state.year):'')+'</div>'+northernReferences(extent.sources)+
+  (history?'<div class="modal-actions polity-references">'+history.sources
+   .filter(ref=>ref&&!extent.sources.some(id=>sources[id]?.[1]===ref[1])).map(sourceLink).join('')+'</div>':''));
 }
 function showNorthernSite(id){
  const place=northernSites[id];
+ const cultureRecord=northernCultureAt(state.year);
+ const topic=state.northernTopic&&northernGuides[state.northernTopic]?state.northernTopic:null;
+ historyDetail={title:place.name,id:cultureRecord?.event,topic,year:state.year,detail:place.detail};
  showPanel(place.name,renderArtifact(place.artifact||(id==='jilin'?'songhua':null))+'<p>'+safe(place.detail)+'</p><p>'+sourceLink(sources[place.source])+
-  (place.compare?' · '+sourceLink(sources[place.compare]):'')+'</p>');
+  (place.compare?' · '+sourceLink(sources[place.compare]):'')+'</p>'+
+  '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button></div>');
 }
 function showRegions(){
  const focused=Object.entries(regionalExplore).map(([id,info])=>
@@ -529,8 +547,12 @@ function showChapters(){
 function sourceLink(ref){
  return ref?'<a href="'+safe(ref[1])+'" target="_blank" rel="noopener">'+safe(ref[0])+'</a>':'';
 }
-function contextualActions(){
- return '<div class="modal-actions detail-actions"><button type="button" data-detail-summary>AI 해설</button>'+
+function branchEntry(){
+ return '<div class="modal-actions branch-entry"><button type="button" data-entity-branches>계보 보기</button></div>';
+}
+function contextualActions(summaryLabel=''){
+ return '<div class="modal-actions detail-actions">'+
+  '<button type="button" data-detail-summary>'+safe(summaryLabel||'AI 해설')+'</button>'+
   '<button type="button" data-detail-media>이 시대 영화·드라마</button><button type="button" data-detail-ask>이 기록 질문</button></div>';
 }
 let historyDetail=null;
@@ -539,7 +561,7 @@ function showEvent(id,track){
  const [,label]=laneById.get(event.region);
  const ref=sources[event.source]||(event.source?['참고 자료',event.source]:null);
  historyDetail=event;
- showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+
+ showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+branchEntry()+
   detailPhotoMarkup({record:event,query:event.title})+'<p>'+safe(event.detail)+'</p>'+contextualActions()+'<div class="modal-actions">'+
   '<button type="button" data-go-event="'+event.id+'"'+(track?' data-record-track="'+track+'"':'')+'>이 연도로 이동</button>'+
   (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+
@@ -1114,4 +1136,5 @@ if(atlasParams.get('films')==='1'){
 else if(linkedEvent)window.addEventListener('DOMContentLoaded',()=>{
  if(cultureById.has(linkedEvent.id))showCultureDetail(linkedEvent.id);
  else showEvent(linkedEvent.id,areaTrack.get(linkedEvent.region)?.id);
+ if(atlasParams.get('branches')==='1')showEntityBranches(historyDetail);
 },{once:true});

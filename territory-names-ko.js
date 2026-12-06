@@ -874,7 +874,7 @@ const additionalKoreanTerritoryNames = {
  "Principality of Nitra": "니트라 공국",
  "Principality of Orange": "오랑주 공국",
  "Principality of Peremyshl": "페레미실 공국",
- "Principality of Pereyaslavl": "페레야슬라블 공국",
+ "Principality of Pereyaslavl": "페레야슬라우 공국",
  "Principality of Pinsk": "핀스크 공국",
  "Principality of Polotsky": "폴로츠크 공국",
  "Principality of Regensberg": "레겐스베르크 공국",

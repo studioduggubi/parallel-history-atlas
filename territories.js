@@ -1,4 +1,5 @@
 const [territoryNames, territoryChunks] = territoryIndex;
+const territoryNameIds = new Map(territoryNames.map((name,id)=>[name,id]));
 const territoryYears = Object.keys(territoryChunks).map(Number).sort((a, b) => a - b);
 const territoryColors = ['#bf876d','#b49d68','#76a38d','#879db2','#c69f82','#939a71','#ac87a3','#75a6a6','#d2a970','#b1a88e','#8692a3','#72a197','#b18e7d','#a39bbc'];
 const koreanTerritoryNames = new Map(Object.entries({
@@ -53,6 +54,12 @@ const territoryState = {on:true, dense:false, wanted:null, panel:null, era:null,
 function territoryDate(year) {
  return year === 0 ? '기원전·서기 전환기' : yearText(year);
 }
+function territoryCoverage(entry,era){
+ if(!Number.isInteger(era))return '';
+ const ranges=polityCoverage[territoryNameIds.get(entry.name)]||[];
+ const range=ranges.find(([from,to])=>from<=era&&era<=to);
+ return range?historyDateRange(...range,territoryDate):'';
+}
 function territorySnapshot(year) {
  return territoryYears.findLast(date => date <= year) ?? null;
 }
@@ -86,13 +93,14 @@ function territoryName(name,year=state.year){
 }
 const linkedPolity = atlasParams.get('polity');
 let openedLinkedPolity = false;
-function showTerritoryDetail(entry,{films=false}={}){
+function showTerritoryDetail(entry,{films=false,branches=false}={}){
  const title=territoryName(entry.name);
+ const history=Object.hasOwn(polityHistories,entry.name)?polityHistories[entry.name]:null;
  const profile=polityProfiles.find(item=>item.name===entry.name&&item.from<=state.year&&state.year<=item.to);
  const story=europeanPolity(entry,state.year)||ancientEuropeanPolities.find(item=>
   item.names.includes(entry.name)&&item.from<=state.year&&state.year<=item.to);
- const refs=profile?.references||story?.refs.map(id=>sources[id])||[];
- const records=(story?.records||[]).map(id=>byId.get(id));
+ const refs=[...(history?.sources||[]),...(profile?.references||story?.refs.map(id=>sources[id])||[])];
+ const records=(story?.records||[]).map(id=>byId.get(id)).filter(Boolean);
  const ref=entry.source?sources[entry.source]:['Cliopatria · 역사 지도 자료','https://doi.org/10.1038/s41597-025-04516-9'];
  const detail=profile?.detail||story?.detail||entry.note||'';
  const [lon,lat]=entry.center;
@@ -100,17 +108,24 @@ function showTerritoryDetail(entry,{films=false}={}){
  const article=entry.name==='Duchy of Bavaria'&&state.year>=1623&&state.year<=1805?'Electorate of Bavaria':
   entry.name==='Swiss Confederation'&&state.year<1798?'Old Swiss Confederacy':
   entry.name==='Later Zhou'&&state.year<0?'Eastern Zhou':entry.name;
- historyDetail={polity:entry.name,title,year:state.year,detail,region,records,photo:profile?.photo,article};
+ const coverage=territoryCoverage(entry,territoryState.era);
+ historyDetail={polity:entry.name,title,year:state.year,detail,region,records,photo:profile?.photo,article,
+  history,artifact:history?.artifact,historyGuide:!history,period:coverage,wikidata:polityWikidataIds[territoryNameIds.get(entry.name)]};
  closeTerritory();
  if(films){showContextMedia(historyDetail,true);return;}
- showPanel(title,'<p class="card-label">'+safe(yearText(state.year))+' · '+safe(territoryDate(territoryState.era))+' 경계 자료</p>'+
-  detailPhotoMarkup({polity:entry.name,photo:profile?.photo,article,query:article+' history'})+
-  (detail?'<p>'+safe(detail)+'</p>':'')+contextualActions()+
+ const label=Number.isInteger(territoryState.era)?' · '+territoryDate(territoryState.era)+' 경계 자료':'';
+ showPanel(title,'<p class="card-label">'+safe(yearText(state.year)+label)+'</p>'+branchEntry()+
+  entityHistoryMarkup(history,history?'':coverage,history?'존속 시기':'지도 자료에 나타나는 시기')+
+  (!history&&coverage?'<p class="entity-history-note">경계 자료에 기록된 연도 범위입니다. 실제 건국·소멸 시기는 자료마다 다를 수 있어요.</p>':'')+
+  (detail?'<p>'+safe(detail)+'</p>':'')+
+  '<div class="polity-photos">'+detailPhotoMarkup({polity:entry.name,artifact:history?.artifact,photo:profile?.photo,article,query:article+' history'})+'</div>'+
+  contextualActions(history?'':'AI로 역사 흐름 보기')+
   (records.length?'<div class="record-list">'+records.map(event=>record(event)).join('')+'</div>':'')+
   '<div class="modal-actions polity-references">'+[...refs,ref].map(sourceLink).join('')+
   '<span data-polity-article="'+safe(article)+'"></span>'+
   (story||region==='eu'?'<button type="button" data-region-timeline="europe">유럽 연표</button>':'')+'</div>');
  loadPolityArticle($('#dialog-body'));
+ if(branches)showEntityBranches(historyDetail);
 }
 function showTerritory(entry) {
  territoryState.selected = entry;
@@ -120,10 +135,8 @@ function showTerritory(entry) {
  const photoId=artifactByPolity[entry.name];
  if(activeWar())$('#territory-year').textContent=entry.note||territoryDate(territoryState.era)+' · 세력권 근사';
  $('#territory-photo').innerHTML=renderArtifact(photoId)+(entry.source?sourceLink(sources[entry.source]):'');
- const button=$('#territory-story');
- button.hidden=false;
- button.textContent='자세히 보기';
- button.onclick=()=>showTerritoryDetail(entry);
+ $('#territory-story').onclick=()=>showTerritoryDetail(entry);
+ $('#territory-branches').onclick=()=>showTerritoryDetail(entry,{branches:true});
  $('#territory-popover').hidden = false;
  scheduleMap();
 }
@@ -139,7 +152,7 @@ function applyTerritories(data, year) {
     moveCamera(...entry.center);
     mapState.scale=2.35;
    }
-   showTerritoryDetail(entry,{films:atlasParams.get('films')==='1'});
+   showTerritoryDetail(entry,{films:atlasParams.get('films')==='1',branches:atlasParams.get('branches')==='1'});
   }
  }
  indicateTerritories(territoryDate(year) + ' 경계 자료');

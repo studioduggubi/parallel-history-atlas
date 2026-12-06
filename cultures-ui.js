@@ -42,7 +42,6 @@ function showCultureDetail(id){
  const marker=cultureById.get(id);
  const event=byId.get(id);
  if(!marker||!event)return;
- historyDetail=event;
  const year=state.year;
  const active=marker.from<=year&&year<=marker.to;
  const label=culturalRegions[marker.region][0];
@@ -50,15 +49,19 @@ function showCultureDetail(id){
  const ref=sources[cultureSourceOverrides[id]||event.source]||
   (event.source?.startsWith('https:')?['자료 출처',event.source]:null);
  const article=marker.article;
- showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+
+ const history=cultureHistories[id];
+ const period=historyDateRange(marker.from,marker.to);
+ historyDetail={...event,article,artifact:marker.artifact,history,period,historyGuide:!history};
+ showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+branchEntry()+
+  entityHistoryMarkup(history,period,'자료로 보는 시기')+
   detailPhotoMarkup({record:event,artifact:marker.artifact,article,language:article?'en':'ko',query:article||event.title})+
-  '<p>'+safe(event.detail)+'</p>'+routeNote+contextualActions()+
+  '<p>'+safe(event.detail)+'</p>'+routeNote+contextualActions(history?'':'AI로 역사 흐름 보기')+
   '<div class="modal-actions">'+(active?'<button type="button" data-culture-visit="'+safe(id)+'" data-culture-current>같은 해 지도에서 확대</button>':'')+
   (!active||year!==event.year?cultureDateLink(marker):'')+
   '<button type="button" data-culture-region="'+marker.region+'">지역 문화 목록</button>'+
   '<button type="button" data-culture-index>같은 시대 세계 문화</button>'+
   '<button type="button" data-save="'+safe(id)+'">'+(saved.has(id)?'저장 취소':'기록 저장')+'</button>'+
-  sourceLink(ref)+'</div>');
+  sourceLink(ref)+(history?.sources||[]).filter(item=>item?.[1]!==ref?.[1]).map(sourceLink).join('')+'</div>');
 }
 function visitCulture(id,keepYear){
  const marker=cultureById.get(id);

@@ -71,8 +71,8 @@ function showHistoryAsk(subject=null,{fresh=false}={}){
  historyAsk.subject=subject;
  const context=askContext();
  const label=subject?(subject.polity?yearText(subject.year):dateText(subject)):'지금 보는 지도 · '+yearText(state.year);
- const photo=subject?.polity?detailPhotoMarkup({polity:subject.polity,photo:subject.photo,article:subject.article,query:(subject.article||subject.polity)+' history'}):
-  subject?detailPhotoMarkup({record:subject}):'';
+ const photo=subject?.polity?detailPhotoMarkup({polity:subject.polity,artifact:subject.artifact,photo:subject.photo,article:subject.article,query:(subject.article||subject.polity)+' history'}):
+  subject?detailPhotoMarkup({record:subject,artifact:subject.artifact,article:subject.article,language:subject.article?'en':'ko'}):'';
  showPanel('역사 질문','<div class="history-ask"><p class="ask-location">'+safe(label)+' · '+safe(context.region)+
   (subject?' · '+safe(subject.title):context.event?' · '+safe(context.event.title):'')+'</p>'+
   (photo?'<div class="ask-subject-photo">'+photo+'</div>':'')+
@@ -243,10 +243,19 @@ document.addEventListener('click',event=>{
  }
  if(button?.hasAttribute('data-ask-movies'))submitHistoryAsk('이 시대 문화권 관련 영화 추천해 줘.',{movie:true});
  if(button?.hasAttribute('data-detail-ask'))showHistoryAsk(historyDetail);
- if(button?.hasAttribute('data-detail-summary')){
+ if(button?.hasAttribute('data-entity-branches')&&historyDetail)showEntityBranches(historyDetail);
+ if(button?.hasAttribute('data-back-branches'))branchBack?.();
+ if(button?.dataset.branchRecord)followBranchRecord(button.dataset.branchRecord,button.dataset.branchRegion);
+ if(button?.hasAttribute('data-detail-summary')||button?.hasAttribute('data-branch-ai')){
   const subject=historyDetail;
   showHistoryAsk(subject,{fresh:true});
-  submitHistoryAsk(subject.title+'에 대해, 왜 중요했는지 알려줘.',{summary:true});
+  const name=subject.title+(subject.article?' ('+subject.article+')':'');
+  const prompt=button.hasAttribute('data-branch-ai')
+   ?name+'의 계보를 앞선 정치체·문화 → 형성 → 분기나 합류 → 오늘날의 연결 순서로 짧게 보여줘. 여러 갈래가 있으면 줄을 나누고, 각 연결이 정복·이주·국가 계승·문화 교류 중 무엇이었는지 설명해 줘. 불확실한 연결은 구분하고 지도 연도를 건국·멸망 시기로 해석하지 마.'
+   :subject.historyGuide
+   ?name+'의 ① 대략적인 '+(subject.polity?'존속 시기':'활동 시기')+' ② 전신·형성 ③ 이후 변화 ④ 오늘날 위치 및 문화적 연결을 짧게 알려줘. 지도 연도를 시작·종말로 해석하지 말고, 불확실한 시기나 민족 계승은 단정하지 마.'
+   :subject.title+'에 대해, 왜 중요했는지 알려줘.';
+  submitHistoryAsk(prompt,{summary:true});
  }
  if(button?.hasAttribute('data-find-map-screen'))activeContextMedia=showContextMedia(null,true);
  if(button?.dataset.warScreen){
