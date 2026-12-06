@@ -12,7 +12,7 @@ const pinchThreshold=9;
 let drag=null,touchGesture=null;
 const maxMapScale = 16;
 let mapWidth=0,mapHeight=0,mapFrame=0,mapPoints=[],mapLines=[];
-let gojoseonMapPoints=[], ancientSitePoints=[];
+let gojoseonMapPoints=[], culturePoints=[];
 let spinFrame=0,spinLast=0,screenProjection=null,expandedRecord=null;
 function locationOf(eventId) {
  const event=byId.get(eventId);
@@ -84,20 +84,28 @@ function drawMap(){
  const spotlight=byId.get(state.id);
  const iceRecord=spotlight&&spotlight.id==='glacial-europe';
  const {rows,currentRoutes}=ice&&!iceRecord?{rows:[],currentRoutes:[]}:visibleMapContent();
- const markers=rows.filter(row=>row.key!=='kr'||(!regionalCloseup&&(!cultureEvent||cultureEvent!==row.event?.id))).map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
+ const focusedCultures=state.focus==='med'?'europe':state.focus;
+ const activeCultures=culturesAtYear(state.year,focusedCultures==='all'?null:focusedCultures);
+ const cultureIds=new Set(activeCultures.map(marker=>marker.id));
+ const hideCulturalRecord=!state.tour&&!war;
+ const markers=rows.filter(row=>!(hideCulturalRecord&&cultureIds.has(row.event?.id))||state.id===row.event?.id)
+  .filter(row=>row.key!=='kr'||(!regionalCloseup&&(!cultureEvent||cultureEvent!==row.event?.id))).map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
   .filter(({row,geo})=>geo&&front(geo)&&(state.focus==='all'||stopAt()||row.key==='kr'||row.event?.id===state.id||d3.geoDistance(focusRegion().center,geo)<=.7));
  const recordPoints=markers.map(({geo})=>projection(geo));
- ancientSitePoints=ice?[]:visibleAncientSites(projection,front,recordPoints);
- const siteLabels=mapState.scale<2.45?[]:markers.flatMap(({row},index)=>{
-  const site=ancientEuropeSites.find(([from,to,id])=>from<=state.year&&state.year<=to&&id===row.event?.id);
-  if(!site)return [];
+ const rivers=paintAtlasRivers(draw,projection);
+ culturePoints=visibleCulturePoints(activeCultures,projection,front,recordPoints,Boolean(regionalLayers.length));
+ drawCultureRoutes(draw);
+ const siteLabels=markers.flatMap(({row},index)=>{
+  if(!cultureIds.has(row.event?.id))return [];
   const [x,y]=recordPoints[index];
-  return [{x,y,name:site[3]}];
+  return [{x,y,name:cultureById.get(row.event.id).name}];
  });
- drawMapLabels(polities,projection,front,[...recordPoints,...ancientSitePoints.map(({x,y})=>[x,y])],[...siteLabels,...ancientSitePoints]);
- drawAncientSites(ancientSitePoints);
+ const marked=[...recordPoints,...culturePoints.map(({x,y})=>[x,y])];
+ const labels=drawMapLabels(polities,projection,front,marked,[...siteLabels,...culturePoints]);
+ drawCulturePoints(culturePoints);
  gojoseonMapPoints=showRegionalMap?[]:drawGojoseon(projection,front,polities);
  drawNorthernMap(draw,projection,front,regionalLayers);
+ drawAtlasRiverLabels(rivers,projection,front,[...marked,...labels,...northernHits.map(({x,y})=>[x,y])]);
 
  mapLines=[];mapPoints=[];
  if(ice)paintIceRoutes(draw,projection,front);
@@ -139,20 +147,34 @@ function drawMap(){
   mapPoints.push({x,y,id});
  }
 }
-function visibleAncientSites(projection,front,recordPoints){
- if(mapState.scale<2.45||!['all','europe','med'].includes(state.focus)||state.tour)return [];
+function visibleCulturePoints(markers,projection,front,recordPoints,hasNorthernMap){
+ if(state.tour||activeWar())return [];
+ const regional=state.focus!=='all';
+ const gap=regional?21:mapState.scale>=2?24:30;
  const points=[];
- for(const [from,to,id,name] of ancientEuropeSites){
-  if(state.year<from||state.year>to||!front(places[id]))continue;
-  const [x,y]=projection(places[id]);
-  if(x<11||x>mapWidth-11||y<145||y>mapHeight-190)continue;
+ for(const {id,name} of markers){
+  const position=places[id];
+  if(!position||!front(position)||hasNorthernMap&&northernCultureAt(state.year)?.event===id)continue;
+  const [x,y]=projection(position);
+  if(x<11||x>mapWidth-11||y<198||y>mapHeight-179)continue;
   if(recordPoints.some(([mx,my])=>Math.hypot(mx-x,my-y)<16))continue;
-  if(points.some(point=>Math.hypot(point.x-x,point.y-y)<16))continue;
+  if(points.some(point=>Math.hypot(point.x-x,point.y-y)<gap))continue;
   points.push({x,y,id,name});
  }
  return points;
 }
-function drawAncientSites(points){
+function drawCultureRoutes(draw){
+ if(state.tour||activeWar()||state.focus!=='pacific')return;
+ for(const route of cultureRoutes){
+  if(state.year<route.from||state.year>route.to)continue;
+  const coordinates=route.points||route.ids.map(id=>places[id]);
+  context.setLineDash([4,5]);
+  draw({type:'LineString',coordinates},null,'#332541e0',3.8);
+  draw({type:'LineString',coordinates},null,cultureInk,1.75);
+  context.setLineDash([]);
+ }
+}
+function drawCulturePoints(points){
  for(const {x,y} of points){
   context.beginPath();
   context.moveTo(x,y-7);
@@ -160,9 +182,9 @@ function drawAncientSites(points){
   context.lineTo(x,y+7);
   context.lineTo(x-7,y);
   context.closePath();
-  context.fillStyle='#d9e7e6';
+  context.fillStyle=cultureInk;
   context.fill();
-  context.strokeStyle='#23434e';
+  context.strokeStyle='#392b48';
   context.lineWidth=1.6;
   context.stroke();
  }
@@ -297,6 +319,13 @@ function pick(event){
  const [x,y]=relativePoint(event);
  const distance=([xx,yy])=>Math.hypot(xx-x,yy-y);
  const hit=mapPoints.map(p=>({p,distance:distance([p.x,p.y])})).filter(p=>p.distance<12).sort((a,b)=>a.distance-b.distance)[0];
+ const culture=culturePoints.find(point=>distance([point.x,point.y])<14);
+ if(culture){
+  closeTerritory();
+  hideExpandedRecord();
+  showCultureDetail(culture.id);
+  return;
+ }
  if(iceActive()){
   if(hit){showExpandedRecord(hit.p.id);return;}
   pickIceFeature(distance);
@@ -317,13 +346,6 @@ function pick(event){
  if(hit) {
   closeTerritory();
   showExpandedRecord(hit.p.id);
-  return;
- }
- const site=ancientSitePoints.find(point=>distance([point.x,point.y])<12);
- if(site){
-  closeTerritory();
-  hideExpandedRecord();
-  showEvent(site.id,'europe');
   return;
  }
  const route=mapLines.map(([point,index])=>({index,distance:distance(point)})).filter(p=>p.distance<9).sort((a,b)=>a.distance-b.distance)[0];
@@ -489,6 +511,10 @@ $('#spin').onclick=()=>toggleSpin(!mapState.spin);
 $('#zoom-in').onclick=()=>zoom(1.35);
 $('#zoom-out').onclick=()=>zoom(1/1.35);
 function centerComparison(id){
+ if(id&&cultureById.has(id)){
+  Object.assign(mapState,{lon:places[id][0],lat:places[id][1],scale:mapState.mode==='flat'?7.5:6.4});
+  return;
+ }
  const icePlace=iceActive()&&icePlaces[state.icePlace];
  if(icePlace){
   Object.assign(mapState,{lon:icePlace.lon,lat:icePlace.lat,scale:icePlace.scale});
@@ -520,10 +546,16 @@ function centerComparison(id){
  const focus=focusRegion();
  const gojoseon=['goj','goj-early','wiman','goj-war','fallgo'].includes(state.id);
  const [lon,lat]=stop?locationOf(stop.id):gojoseon?[125,39]:row?.event?locationOf(row.event.id):focus.center;
- const zoom=stop?stop.zoom:gojoseon?3.4:focus.scale;
+ const widePacific=state.focus==='pacific'&&canvas.clientWidth>=690;
+ const zoom=stop?stop.zoom:gojoseon?3.4:widePacific?1.45:focus.scale;
  Object.assign(mapState,{lon,lat,scale:zoom});
 }
 $('#map-reset').onclick=()=>{centerComparison();toggleSpin(false);closeTerritory();hideExpandedRecord();scheduleMap();};
+$('#toggle-rivers').onclick=()=>{
+ atlasRivers.enabled=!atlasRivers.enabled;
+ $('#toggle-rivers').setAttribute('aria-pressed',atlasRivers.enabled);
+ scheduleMap();
+};
 $('#territory-density').onclick=()=>{
  territoryState.dense=!territoryState.dense;
  $('#territory-density').setAttribute('aria-pressed',territoryState.dense);
@@ -557,7 +589,8 @@ $('#open-map-record').onclick=()=>{
  if(!expandedRecord)return;
  const id=expandedRecord;
  hideExpandedRecord();
- if(!state.tour&&byId.has(id))showEvent(id,areaTrack.get(byId.get(id).region)?.id);
+ if(!state.tour&&cultureById.has(id))showCultureDetail(id);
+ else if(!state.tour&&byId.has(id))showEvent(id,areaTrack.get(byId.get(id).region)?.id);
  else clickMapRecord(id);
 };
 document.addEventListener('keydown',event=>{

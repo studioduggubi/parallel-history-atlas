@@ -35,7 +35,7 @@ const commonsPhotos=new Map();
 const articlePhotos=new Map();
 const commonsSearch=query=>'https://commons.wikimedia.org/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(query);
 const wikipediaArticles=new Map();
-function detailPhotoMarkup({record,artifact,query,polity,photo,article}){
+function detailPhotoMarkup({record,artifact,query,polity,photo,article,language=polity?'en':'ko'}){
  const local=renderArtifact(artifact||artifactByEvent[record?.id]||artifactByPolity[polity]);
  if(local)return local;
  const photoId=record?.id||polityPhotoRecords[polity];
@@ -43,7 +43,7 @@ function detailPhotoMarkup({record,artifact,query,polity,photo,article}){
  const lookup=article||polity||record?.title;
  if(!lookup)return '';
  const data=hint?' data-detail-photo="'+safe(hint[0])+'" data-photo-caption="'+safe(hint[1])+'"':'';
- return '<div class="detail-photo"'+data+' data-photo-article="'+safe(lookup)+'" data-photo-language="'+(polity?'en':'ko')+
+ return '<div class="detail-photo"'+data+' data-photo-article="'+safe(lookup)+'" data-photo-language="' +safe(language)+
   '" data-photo-search="'+safe(commonsSearch(query||lookup))+'">'+
   '<p class="photo-status" aria-live="polite">사진을 불러오는 중…</p></div>';
 }

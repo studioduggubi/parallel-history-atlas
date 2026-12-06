@@ -58,7 +58,10 @@ const focusRegions={
 };
 function focusRegion(id=state.focus){
  if(id==='europe'&&isGojoseonComparisonYear(state.year))return {label:'유럽',center:[15,44],scale:3.25,tracks:['europe']};
- return focusRegions[id]||{label:regionById.get(id).label,center:hubs[regionById.get(id).areas[0]],scale:2.1,tracks:[id]};
+ const region=regionById.get(id);
+ const camera=cultureCameras[id];
+ if(camera)return {label:focusRegions[id]?.label||region.label,center:camera.slice(0,2),scale:camera[2],tracks:focusRegions[id]?.tracks||[id]};
+ return focusRegions[id]||{label:region.label,center:hubs[region.areas[0]],scale:2.1,tracks:[id]};
 }
 function setRecordPanel(open,restoreFocus=false){
  $('#compare').hidden=!open;
@@ -233,7 +236,8 @@ function showRegionalTimeline(key){
  }).join('');
  showPanel(regionById.get(key).label,'<p class="card-label">'+safe(yearText(state.year))+' · 전체 연표 '+items.length+'개 기록</p>'+
   '<div class="modal-actions"><button type="button" data-focus-region="'+key+'">이 연도의 지역 지도 보기</button>'+
-  '<button type="button" data-region-chooser>대륙 다시 고르기</button></div>'+chapters);
+  '<button type="button" data-region-chooser>대륙 다시 고르기</button>'+
+  (culturalRegions[key]?'<button type="button" data-culture-region="'+key+'">문화와 유적</button>':'')+'</div>'+chapters);
 }
 const chapterAt=year=>chapters.findLast(chapter=>chapter.from<=year);
 const currentChapter=()=>chapterAt(state.year);
@@ -422,6 +426,8 @@ function render({center=false,announce=true,locate=null}={}){
  const ice=iceActive();
  $('.ice-tools').hidden=Boolean(tour);
  $('#ice-controls').hidden=!ice;
+ renderCultureControls();
+ $('#toggle-rivers').hidden=ice;
  $('#northern-controls').hidden=!northernActive();
  const culture=northernCultureAt(state.year);
  $('#northern-view').textContent=culture&&state.northernView!=='atlas'?culture.name:northernViews[state.northernView];
@@ -568,7 +574,7 @@ function trailGraph(entry){
  return '<div class="trail-graph" tabindex="0" aria-label="문화권의 분기와 교류"><div style="width:'+width+'px;height:'+height+'px"><svg viewBox="0 0 '+width+' '+height+'" aria-hidden="true">'+lines+'</svg>'+nodes+'</div></div>';
 }
 function showTrails(){
- showPanel('문화권 탐방','<div class="trail-link"><button type="button" data-ice-guide>인류의 이동과 빙하기</button>'+lineage.map((entry,i)=>
+ showPanel('문화권 탐방','<div class="trail-link"><button type="button" data-culture-index>세계의 문화와 유적</button><button type="button" data-ice-guide>인류의 이동과 빙하기</button>'+lineage.map((entry,i)=>
   '<button type="button" data-trail="'+i+'">'+safe(i===0?'오스만 제국 따라가기':entry.title)+'</button>').join('')+'</div>');
 }
 function startTour(index,fromId){
@@ -710,9 +716,9 @@ function showSaved(){
 }
 function showSources(){
  const refs=['paleokr','neolkr','bronzekr','kr','world','ottoman','istanbul','ottmap','willandra','niah','white'];
- showPanel('출처와 지도 안내','<p>각 기록 옆에 실제 연대나 시기 범위를 표시합니다. 한 화면에서 비교하는 사건들은 같은 해의 사건과 그 무렵의 기록을 포함합니다. 위치가 넓거나 세부 좌표가 없는 기록의 표식은 지역 대표점입니다. 영토 레이어는 선택 연도와 같거나 앞선 자료의 추정 경계를 표시하며, 원본 자료의 연도를 지도에 따로 적습니다. 당시 정치체의 범위를 재구성한 자료이며, 색이 없는 곳은 수록 경계가 없는 곳입니다. 지형은 현재 고도를 바탕으로 표시합니다. 빙하기에는 해수면에 따라 당시 노출됐을 대륙붕을 표시합니다.</p>'+iceMethod()+'<ul>'+
+ showPanel('출처와 지도 안내','<p>각 기록 옆에 실제 연대나 시기 범위를 표시합니다. 한 화면에서 비교하는 사건들은 같은 해의 사건과 그 무렵의 기록을 포함합니다. 위치가 넓거나 세부 좌표가 없는 기록의 표식은 지역 대표점입니다. 영토 레이어는 선택 연도와 같거나 앞선 자료의 추정 경계를 표시하며, 원본 자료의 연도를 지도에 따로 적습니다. 당시 정치체의 범위를 재구성한 자료이며, 보라색 마름모는 문화와 유적의 대표 장소입니다. 하천과 지형은 현재 지리 자료를 기준으로 표시합니다. 빙하기에는 해수면에 따라 당시 노출됐을 대륙붕을 표시합니다.</p>'+iceMethod()+'<ul>'+
   refs.map(id=>'<li>'+sourceLink(sources[id])+'</li>').join('')+
-  '<li>'+sourceLink(['Aligned Cliopatria v1.2 · UC Merced Library','https://github.com/ucmerced-giscenter/cliopatria/releases/tag/v1.2-dev'])+' · '+sourceLink(['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'])+' (정치체와 이름이 있는 집단만 추출, 세계 지도용으로 형상 단순화)</li><li>'+sourceLink(['NOAA · ETOPO 2022 지형·수심 자료','https://www.ncei.noaa.gov/products/etopo-global-relief-model'])+'</li><li>'+sourceLink(['미국 의회도서관 · 아야소피아 사진 자료, 1890~1900년경','https://www.loc.gov/item/2003653107/'])+'</li><li>'+sourceLink(['Natural Earth · 해안선','https://www.naturalearthdata.com/about/terms-of-use/'])+'</li></ul>');
+  '<li>'+sourceLink(['Aligned Cliopatria v1.2 · UC Merced Library','https://github.com/ucmerced-giscenter/cliopatria/releases/tag/v1.2-dev'])+' · '+sourceLink(['CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'])+' (정치체와 이름이 있는 집단만 추출, 세계 지도용으로 형상 단순화)</li><li>'+sourceLink(['NOAA · ETOPO 2022 지형·수심 자료','https://www.ncei.noaa.gov/products/etopo-global-relief-model'])+'</li><li>'+sourceLink(['미국 의회도서관 · 아야소피아 사진 자료, 1890~1900년경','https://www.loc.gov/item/2003653107/'])+'</li><li>'+sourceLink(['Natural Earth · 해안선과 하천','https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/'])+'</li></ul>');
 }
 function parseYear(input){
  const value=input.trim().replaceAll(',','');
@@ -858,6 +864,7 @@ function visitYear(year){
  selectYear(year,{center:wasTour});
 }
 $('#open-regions').onclick=showRegions;
+$('#open-cultures').onclick=()=>Object.hasOwn(culturalRegions,state.focus)?showCultureRegion(state.focus):showCultureIndex();
 $('#open-korean-history').onclick=showKoreanHistory;
 $('#choose-era').onclick=showChapters;
 $('#open-wars').onclick=()=>showWars(activeWar()?warFocus.id:null);
@@ -918,7 +925,7 @@ document.addEventListener('submit',e=>{
  }
  const parts=input.value.toLowerCase().trim().split(/\s+/);
  const matches=events.filter(event=>{
-  const fields=[event.title,event.detail,dateText(event),laneById.get(event.region)[1],event.id==='wiman'?'위만조선':''].join(' ').toLowerCase();
+  const fields=[event.title,event.detail,dateText(event),laneById.get(event.region)[1],cultureById.get(event.id)?.name,event.id==='wiman'?'위만조선':''].join(' ').toLowerCase();
   return parts.every(part=>fields.includes(part));
  });
  const link=/고조선|위만조선|단군/.test(input.value)?'<button type="button" data-gojoseon>고조선 시대와 지도</button>':'';
@@ -986,8 +993,16 @@ document.addEventListener('click',e=>{
  if(d.icePlace)visitIcePlace(d.icePlace);
  if(d.focusRegion)chooseRegion(d.focusRegion);
  if(d.regionTimeline)showRegionalTimeline(d.regionTimeline);
+ if('cultureIndex' in d)showCultureIndex();
+ if(d.cultureRegion)showCultureRegion(d.cultureRegion);
+ if(d.cultureMap)chooseRegion(d.cultureMap);
+ if(d.cultureOpen)showCultureDetail(d.cultureOpen);
+ if(d.cultureVisit)visitCulture(d.cultureVisit,'cultureCurrent' in d);
  if('regionChooser' in d)showRegions();
- if(d.event)showEvent(d.event,d.recordTrack);
+ if(d.event){
+  if(cultureById.has(d.event))showCultureDetail(d.event);
+  else showEvent(d.event,d.recordTrack);
+ }
  if(d.goEvent){
   const event=byId.get(d.goEvent);
   dialog.close();
@@ -1065,12 +1080,13 @@ else if(linkedKorea==='timeline'){
  showKoreanHistory();
 }
 else if(koreanHistoryStops.some(([id])=>id===linkedKorea))visitKoreanHistory(linkedKorea);
-else if(Object.hasOwn(regionalExplore,linkedRegion)){
+else if(Object.hasOwn(regionalExplore,linkedRegion)||Object.hasOwn(culturalRegions,linkedRegion)){
  const linkedYear=parseYear(atlasParams.get('year')||'');
  state.year=Number.isInteger(linkedYear)&&linkedYear>=startYear&&linkedYear<=endYear&&linkedYear!==0
-  ?linkedYear:regionalExplore[linkedRegion].year;
+  ?linkedYear:regionalExplore[linkedRegion]?.year??state.year;
  chooseRegion(linkedRegion);
- if(atlasParams.get('view')==='timeline'&&!atlasParams.has('event'))window.addEventListener('DOMContentLoaded',()=>showRegionalTimeline(linkedRegion),{once:true});
+ if(atlasParams.get('view')==='cultures')window.addEventListener('DOMContentLoaded',()=>showCultureRegion(linkedRegion),{once:true});
+ if(atlasParams.get('view')==='timeline'&&worldEvents.has(linkedRegion)&&!atlasParams.has('event'))window.addEventListener('DOMContentLoaded',()=>showRegionalTimeline(linkedRegion),{once:true});
 }else{
  if(atlasParams.has('polity')){
   const linkedYear=parseYear(atlasParams.get('year')||'');
@@ -1092,4 +1108,7 @@ if(atlasParams.get('films')==='1'){
   else if(Object.hasOwn(warCampaigns,linkedWar))showWarFilms(linkedWar);
  },{once:true});
 }else if(atlasParams.get('ask')==='1')window.addEventListener('DOMContentLoaded',()=>showHistoryAsk(linkedEvent),{once:true});
-else if(linkedEvent)window.addEventListener('DOMContentLoaded',()=>showEvent(linkedEvent.id,areaTrack.get(linkedEvent.region)?.id),{once:true});
+else if(linkedEvent)window.addEventListener('DOMContentLoaded',()=>{
+ if(cultureById.has(linkedEvent.id))showCultureDetail(linkedEvent.id);
+ else showEvent(linkedEvent.id,areaTrack.get(linkedEvent.region)?.id);
+},{once:true});

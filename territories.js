@@ -324,4 +324,5 @@ function drawMapLabels(polities,projection,front,markers,sites=[]){
   const geo=markerNearby?projection.invert([point[0],point[1]-21]):entry.center;
   label(name,geo);
  }
+ return used.map(({x,y})=>[x,y]);
 }

@@ -67,6 +67,7 @@ events.sort((a, b) => a.year - b.year);
 
 const regionalExplore = {
  africa:{year:1324,description:'나일강의 왕국부터 사하라 교역, 스와힐리 해안과 독립까지'},
+ pacific:{year:1350,description:'호주·뉴기니부터 라피타 항해, 난마돌과 마오리까지'},
  north:{year:1050,description:'북미의 토루와 푸에블로, 마야의 도시와 카리브해까지'},
  andes:{year:1450,description:'파타고니아의 암벽화부터 안데스의 왕국과 아마존 도시망까지'}
 };

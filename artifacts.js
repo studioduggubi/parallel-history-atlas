@@ -1,6 +1,10 @@
 // A photo can illustrate more than one record. Captions give the actual date or
 // place of the object and distinguish present-day landscapes from period objects.
 const artifactPhotos={
+ lapita:['assets/artifacts/lapita.jpg','라피타 무늬 토기 · 바누아투 문화센터','Torbenbrinker','https://commons.wikimedia.org/wiki/File:PortVilaLapita.jpg','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/'],
+ 'mesa-verde':['assets/artifacts/mesa-verde.jpg','메사베르데의 절벽 주거 유적 클리프 팰리스','Ben FrantzDale','https://commons.wikimedia.org/wiki/File:Cliff_Palace_at_Mesa_Verde.jpg','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/'],
+ 'rapa-nui':['assets/artifacts/rapa-nui.jpg','라파누이 아후 통가리키의 모아이','Enrique alfonso silva','https://commons.wikimedia.org/wiki/File:Rapa_nui,_ahu_tongariki.JPG','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/'],
+ 'casa-grande':['assets/artifacts/casa-grande.jpg','길라강 유역의 카사 그란데 유적','미국 국립공원관리청','https://commons.wikimedia.org/wiki/File:Casa_Grande_Ruins_National_Monument_(138f6f6b-5040-431d-9d9f-cc311b557d81).jpg','퍼블릭 도메인','https://creativecommons.org/publicdomain/mark/1.0/'],
  'hongshan-jade':['assets/artifacts/hongshan-jade.jpg','홍산문화 옥저룡 · 랴오닝성박물관 전시','Gary Todd','https://commons.wikimedia.org/wiki/File:Hongshan_Culture_Jade_Pig_Dragon_02.jpg','CC0 1.0','https://creativecommons.org/publicdomain/zero/1.0/'],
  dagger:['assets/artifacts/dagger.jpg','비파형 동검 · 요령식 동검의 한 예, 충남 송국리 출토','국립중앙박물관','https://www.museum.go.kr/MUSEUM/contents/M0505000000.do?relicId=2040&schM=view','공공누리 제1유형','https://www.kogl.or.kr/info/license.do'],
  songhua:['assets/artifacts/songhua.jpg','오늘날 지린시를 흐르는 송화강 · 부여의 자연환경','H2v5o68z','https://commons.wikimedia.org/wiki/File:Songhua_River_in_Jilin_City_3.jpg','CC0 1.0','https://creativecommons.org/publicdomain/zero/1.0/'],
