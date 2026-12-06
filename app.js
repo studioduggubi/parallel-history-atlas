@@ -19,9 +19,11 @@ const chapters=[
  {from:-200,year:-194,name:'위만조선과 부여',korea:'wiman',world:['han-throne','jin','dongson']},
  {from:-108,year:250,name:'부여와 고구려의 성장',korea:'buyeo-century',world:['teo','moche','han']},
  {from:285,year:346,name:'전연의 침공과 후기 부여',korea:'buyeo-346',world:['byz','gupta','aksum']},
- {from:475,year:494,name:'부여의 귀부와 삼국',korea:'buyeo-494',world:['rome476','buddha-wa','byz']},
+ {from:475,year:475,name:'장수왕의 고구려',korea:'gogu-hanseong',world:['rome476','maya-site','aksum']},
+ {from:494,year:494,name:'부여의 귀부와 삼국',korea:'buyeo-494',world:['rome476','buddha-wa','byz']},
  {from:538,year:552,name:'삼국과 해협 교류',korea:'gaya-wa',world:['buddha-wa','turk','tiwanaku']},
  {from:676,year:762,name:'남북국과 교역로',korea:'bal-jp',world:['bag','uyghur','charl']},
+ {from:818,year:830,name:'해동성국 발해와 세계',korea:'bal-high',world:['maya','casarabe','ghana']},
  {from:936,year:1231,name:'고려와 몽골 제국',korea:'mongkol',world:['mongol','bagfall','aot']},
  {from:1392,year:1453,name:'15세기 중엽',korea:'hun',world:['ottoman','gut','tawan']},
  {from:1470,year:1492,name:'대양 항해의 시대',korea:'code',world:['col','songhai','gama']},
@@ -121,19 +123,19 @@ function visitIcePlace(id){
  render({center:true});
 }
 function northernActive(){
- return !state.tour&&['east','all'].includes(state.focus)&&state.year>=-900&&state.year<=538;
+ return !state.tour&&['east','all'].includes(state.focus)&&state.year>=-900&&state.year<926&&
+  (state.year<668||state.year>=698);
 }
 function northernSeriesGuide(topic){
- const goj=topic==='gojoseon';
- const summary=goj
-  ?'윤명철의 해륙사관에 따라 요서·요동, 한반도 서북부와 발해만·황해를 함께 봅니다.'
-  :'윤명철이 주목한 대안·농안과 송눈평원에서 시작해 지린시, 고구려, 백제의 남부여까지 이어 봅니다.';
+ const guide=northernGuides[topic];
  const steps=northernSeries[topic].map(([year,id,title,description])=>
   '<button type="button" class="ice-stop" data-north-topic="'+topic+'" data-north-year="'+year+'"><small>'+
   safe(dateText(byId.get(id)))+'</small><strong>'+safe(title)+'</strong><span>'+safe(description)+'</span></button>').join('');
- const links=goj?['yoonCivilization','gojExtent','yanFrontier','yoonWiman','gojcenter','gojbronze','gojwar']:['yoonBuyeo','buyeoExtent','yoonFive','buyeoCenters','buyeoGojoseon','buyeoChange','southernBuyeo'];
- showPanel(goj?'고조선':'부여', '<p>'+summary+'</p><div class="trail-link">'+steps+'</div><p>'+
-  links.map(key=>sourceLink(sources[key])).join(' · ')+'</p>');
+ showPanel(guide.name,'<p>'+safe(guide.description)+'</p><div class="trail-link">'+steps+'</div><p>'+
+  guide.sources.map(key=>sourceLink(sources[key])).join(' · ')+'</p>'+northernGuideLinks());
+}
+function northernGuideLinks(topics=Object.keys(northernGuides)){
+ return '<div class="modal-actions">'+topics.map(topic=>'<button type="button" data-north-guide="'+topic+'">'+northernGuides[topic].name+'</button>').join('')+'</div>';
 }
 function visitNorthern(topic,year){
  const step=northernSeries[topic].find(item=>item[0]===year);
@@ -149,14 +151,14 @@ function visitNorthern(topic,year){
  setPlaying(false);
  fineRange=fineWindow(year);
  selectYear(year,{event:byId.get(step[1])});
- setRecordPanel(year===-2333||year===-108||year===494||year===538);
+ setRecordPanel(!northernExtentFor(topic,year));
 }
 function showNorthernViews(){
  const details={
-  yoon:'고조선과 부여의 시대별 추정 영토를 금색과 민트색으로 채웁니다.',
-  routes:'요서·요동과 바닷길, 송눈평원과 하천을 잇는 교류 공간을 표시합니다.',
-  comparison:'윤명철이 주목한 지점과 다른 연구의 중심지 후보를 나란히 봅니다.',
-  atlas:'원래의 Cliopatria 추정 도형입니다. 이 자료에 부여 영토 도형은 수록되어 있지 않습니다.'
+  yoon:'채색 면으로 시대별 추정 강역을 봅니다. 전성기 고구려와 발해는 반투명 점선으로 해륙 활동도 표시합니다.',
+  routes:'황해와 동해의 항로, 요동과 송화강의 육로를 강조합니다.',
+  comparison:'도성과 중심지 후보를 표시합니다.',
+  atlas:'Cliopatria에서 제공하는 추정 강역으로 비교합니다.'
  };
  const options=Object.entries(northernViews).map(([id,label])=>
   '<button type="button" class="ice-stop" data-northern-view="'+id+'" aria-pressed="'+(state.northernView===id)+'"><strong>'+
@@ -165,16 +167,17 @@ function showNorthernViews(){
  const visibleIds=[...new Set(layers.flatMap(layer=>state.northernView==='comparison'?layer.comparison:layer.sites))];
  const locations=visibleIds.map(id=>'<button type="button" data-northern-site="'+id+'">'+safe(northernSites[id].name)+'</button>').join('');
  const places=locations?'<details><summary>지도 속 장소</summary><div class="modal-actions">'+locations+'</div></details>':'';
- showPanel('고조선·부여 지도 보기', '<div class="trail-link">'+options+'</div>'+
-  '<p>채색 면은 지도가 연구를 종합해 그린 추정 영토입니다. 윤명철의 해륙 해석과 다른 연구의 지리적 제약을 함께 반영했습니다. 경계는 시대 구간의 대표 윤곽입니다.</p><p>'+
-  sourceLink(sources.yoonCivilization)+' · '+sourceLink(sources.yoonBuyeo)+' · '+sourceLink(sources.buyeoExtent)+'</p>'+places);
+ showPanel('고대 동북아 지도 보기','<div class="trail-link">'+options+'</div>'+
+  '<p>채색 면과 바깥 테두리는 여러 사료와 연구를 종합해 이 지도에서 재구성한 추정 범위입니다. 해륙 교류선은 윤명철의 해석과 사료에서 확인되는 연결을 개략적으로 보여 줍니다.</p>'+
+  places+northernGuideLinks());
 }
 function showNorthernExtent(topic){
  const extent=northernExtentFor(topic,state.year);
  if(!extent){northernSeriesGuide(topic);return;}
- showPanel(extent.name, '<p class="card-label">추정 영토 · '+safe(extent.period)+'</p>'+
-  renderArtifact(topic==='gojoseon'?'dagger':'songhua')+'<p>'+safe(extent.summary)+'</p>'+
-  '<div class="modal-actions"><button type="button" data-'+topic+'>시대별 기록</button></div><p>'+
+ const type=extent===northernExtents.earlyGoj?'추정 문명권':'추정 강역';
+ showPanel(extent.name,'<p class="card-label">'+type+' · '+safe(extent.period)+'</p>'+
+  renderArtifact(topic==='gojoseon'?'dagger':topic==='buyeo'?'songhua':null)+'<p>'+safe(extent.summary)+'</p>'+
+  '<div class="modal-actions"><button type="button" data-north-guide="'+topic+'">시대별 기록</button></div><p>'+
   extent.sources.map(id=>sourceLink(sources[id])).join(' · ')+'</p>');
 }
 function showNorthernSite(id){
@@ -183,9 +186,24 @@ function showNorthernSite(id){
   (place.compare?' · '+sourceLink(sources[place.compare]):'')+'</p>');
 }
 function showRegions(){
- const tabs=regionalTracks.filter(track=>!Object.hasOwn(focusRegions,track.id));
- showPanel('다른 지역','<div class="trail-link">'+tabs.map(track=>
+ const focused=Object.entries(regionalExplore).map(([id,info])=>
+  '<button type="button" class="ice-stop" data-region-timeline="'+id+'"><strong>'+safe(regionById.get(id).label)+'</strong><span>'+
+  safe(info.description)+' · '+worldEvents.get(id).length+'개 기록</span></button>').join('');
+ const others=regionalTracks.filter(track=>!Object.hasOwn(focusRegions,track.id)&&!Object.hasOwn(regionalExplore,track.id));
+ showPanel('대륙별 기록','<div class="trail-link">'+focused+'</div><h3>지도에서 다른 지역 보기</h3><div class="trail-link">'+others.map(track=>
   '<button type="button" data-focus-region="'+track.id+'">'+safe(track.label)+'</button>').join('')+'</div>');
+}
+function showRegionalTimeline(key){
+ const items=worldEvents.get(key);
+ const chapters=trackContext[key].map(([from,to,title,description])=>{
+  const records=items.filter(event=>from<=event.year&&event.year<=to);
+  return '<details'+(from<=state.year&&state.year<=to?' open':'')+'><summary>'+safe(title)+(records.length?' · '+records.length+'개':'')+'</summary>'+
+   '<p class="card-label">'+safe(formatRange(from,to))+'</p><p>'+safe(description)+'</p>'+
+   '<div class="record-list">'+records.map(event=>record(event,key)).join('')+'</div></details>';
+ }).join('');
+ showPanel(regionById.get(key).label,'<p class="card-label">'+safe(yearText(state.year))+' · 전체 연표 '+items.length+'개 기록</p>'+
+  '<div class="modal-actions"><button type="button" data-focus-region="'+key+'">이 연도의 지역 지도 보기</button>'+
+  '<button type="button" data-region-chooser>대륙 다시 고르기</button></div>'+chapters);
 }
 const chapterAt=year=>chapters.findLast(chapter=>chapter.from<=year);
 const currentChapter=()=>chapterAt(state.year);
@@ -213,8 +231,8 @@ function formatRange(from,to){
  if(from<0&&to<0)return count.format(-from)+'~'+count.format(-to)+'년경 (기원전)';
  return yearText(from)+'~'+yearText(to);
 }
-function record(event){
- return '<button type="button" class="record" data-event="'+event.id+'" aria-current="'+(event.id===state.id)+'"><time>'+safe(dateText(event))+'</time><strong>'+safe(event.title)+'</strong></button>';
+function record(event,track=null){
+ return '<button type="button" class="record" data-event="'+event.id+'"'+(track?' data-record-track="'+track+'"':'')+' aria-current="'+(event.id===state.id)+'"><time>'+safe(dateText(event))+'</time><strong>'+safe(event.title)+'</strong></button>';
 }
 function relatedTo(items,year){
  const span=year<-12000?6000:year<-3500?1500:year<1?400:year<1400?85:year<1800?45:year<1900?24:12;
@@ -242,7 +260,12 @@ function recordSet(){
    return lon>=-12&&lon<=42&&lat>=23&&lat<=53;
   });
  const featured=isChapterYear?chapter.world.map(id=>byId.get(id)).filter(event=>items.includes(event)):[];
- const relevant=[...new Set([current,...featured,...relatedTo(items,state.year)])].filter(event=>event&&items.includes(event));
+ const neighbors=relatedTo(items,state.year);
+ const context=Object.hasOwn(regionalExplore,state.region)?contextAt(state.region):null;
+ const samePeriod=context&&neighbors.length<3
+  ?items.filter(event=>context[0]<=event.year&&event.year<=context[1]).sort((a,b)=>Math.abs(a.year-state.year)-Math.abs(b.year-state.year))
+  :[];
+ const relevant=[...new Set([current,...featured,...neighbors,...samePeriod])].filter(event=>event&&items.includes(event));
  const chosen=[];
  const seen=new Set();
  for(const event of relevant){
@@ -302,12 +325,13 @@ function render({center=false,announce=true,locate=null}={}){
  $('.ice-tools').hidden=Boolean(tour);
  $('#ice-controls').hidden=!ice;
  $('#open-buyeo').hidden=ice;
+ $('#open-northeast').hidden=ice;
  $('#northern-controls').hidden=!northernActive();
  $('#northern-view').textContent=northernViews[state.northernView];
  $('#northern-key').textContent={
-  yoon:'금색 고조선 · 민트색 부여 · 점선 추정 경계',
-  routes:'띠 · 문명권과 교류의 개략도',
-  comparison:'금·민트 윤명철 · 하늘색 비교 견해',
+  yoon:'추정 경계 · 교류로',
+  routes:'점선 · 해륙 교류',
+  comparison:'점 · 도성과 중심지 후보',
   atlas:'채색 · 추정 영토'
  }[state.northernView];
  $('.map-info').hidden=ice;
@@ -317,7 +341,7 @@ function render({center=false,announce=true,locate=null}={}){
  document.querySelectorAll('[data-focus-region]').forEach(button=>
   button.setAttribute('aria-pressed',button.dataset.focusRegion===state.focus));
  $('#open-regions').setAttribute('aria-pressed',!focusRegions[state.focus]);
- $('#open-regions').textContent=focusRegions[state.focus]?'다른 지역':focusRegion().label;
+ $('#open-regions').textContent=focusRegions[state.focus]?'대륙별 기록':focusRegion().label;
  $('#compare-title').textContent=tour?'이야기':'이 무렵의 기록';
  $('#inline-detail').hidden=true;
  if(tour){
@@ -332,7 +356,9 @@ function render({center=false,announce=true,locate=null}={}){
   const ottomanButton=ottomanHere
    ?'<button type="button" data-trail="0" data-trail-from="'+ottomanHere.event.id+'">오스만 이어 보기</button>'
    :'<button type="button" data-trail="0">오스만 탐방</button>';
-  $('#compare-more').innerHTML=(state.region==='all'||state.region==='anatolia'?ottomanButton:'')+
+  $('#compare-more').innerHTML=(Object.hasOwn(regionalExplore,state.region)
+   ?'<button type="button" data-region-timeline="'+state.region+'">지역 전체 연표</button>':'')+
+   (state.region==='all'||state.region==='anatolia'?ottomanButton:'')+
    (periodMedia.some(onScreenYear)?'<button type="button" data-period-media="now">이 시대의 영화·드라마</button>':'')+
    (state.playing?'<button type="button" data-stop-play>자동 넘기기 멈춤</button>':'');
   $('#map-label').textContent='한반도 · '+focusRegion().label;
@@ -390,12 +416,13 @@ function showChapters(){
 function sourceLink(ref){
  return ref?'<a href="'+safe(ref[1])+'" target="_blank" rel="noopener">'+safe(ref[0])+'</a>':'';
 }
-function showEvent(id){
+function showEvent(id,track){
  const event=byId.get(id);
  const [,label]=laneById.get(event.region);
  const ref=sources[event.source]||['참고 자료',event.source];
  showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+renderArtifact(artifactByEvent[id])+'<p>'+safe(event.detail)+'</p><div class="modal-actions">'+
-  '<button type="button" data-go-event="'+event.id+'">이 연도로 이동</button><button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+mediaEventButton(id)+sourceLink(ref)+'</div>');
+  '<button type="button" data-go-event="'+event.id+'"'+(track?' data-record-track="'+track+'"':'')+'>이 연도로 이동</button>'+
+  (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+mediaEventButton(id)+sourceLink(ref)+'</div>');
 }
 function showRegionStory(key){
  const track=regionById.get(key);
@@ -687,13 +714,19 @@ function visitYear(year){
  state.returnTo=null;
  setPlaying(false);
  if(isIceYear(year)&&!isIceYear(state.year))timeMode='ice';
- if(year<-2333||year>538)state.northernTopic=null;
+ if(year<-2333||year>=926)state.northernTopic=null;
  fineRange=timeMode==='fine'?fineWindow(year):fineRange;
  selectYear(year,{center:wasTour});
 }
 $('#open-regions').onclick=showRegions;
 $('#open-gojoseon').onclick=()=>northernSeriesGuide('gojoseon');
 $('#open-buyeo').onclick=()=>northernSeriesGuide('buyeo');
+$('#open-northeast').onclick=()=>showPanel('고구려와 발해',
+ '<div class="trail-link">'+['goguryeo','balhae'].map(topic=>{
+  const guide=northernGuides[topic];
+  return '<button type="button" class="ice-stop" data-north-topic="'+topic+'" data-north-year="'+guide.year+'"><strong>'+
+   guide.name+' 전성기</strong><span>'+safe(guide.description)+'</span></button>';
+ }).join('')+'</div>'+northernGuideLinks(['goguryeo','balhae']));
 $('#northern-view').onclick=showNorthernViews;
 $('#open-ice').onclick=iceGuide;
 $('#open-period-media').onclick=()=>showPeriodMedia();
@@ -778,6 +811,7 @@ document.addEventListener('click',e=>{
  if(d.yearStep)stepYear(Number(d.yearStep));
  if('gojoseon' in d)northernSeriesGuide('gojoseon');
  if('buyeo' in d)northernSeriesGuide('buyeo');
+ if(d.northGuide)northernSeriesGuide(d.northGuide);
  if(d.northYear)visitNorthern(d.northTopic,Number(d.northYear));
  if(d.northernSite)showNorthernSite(d.northernSite);
  if(d.northernView){
@@ -790,13 +824,20 @@ document.addEventListener('click',e=>{
  if(d.iceYear)visitIcePeriod(Number(d.iceYear));
  if(d.icePlace)visitIcePlace(d.icePlace);
  if(d.focusRegion)chooseRegion(d.focusRegion);
- if(d.event)showEvent(d.event);
+ if(d.regionTimeline)showRegionalTimeline(d.regionTimeline);
+ if('regionChooser' in d)showRegions();
+ if(d.event)showEvent(d.event,d.recordTrack);
  if(d.goEvent){
   const event=byId.get(d.goEvent);
   dialog.close();
   state.tour=null;
   state.returnTo=null;
-  selectYear(event.year,{event});
+  if(d.recordTrack){
+   state.region=state.focus=d.recordTrack;
+   state.northernTopic=null;
+   state.icePlace=null;
+  }
+  selectYear(event.year,{event,locate:d.recordTrack?event.id:null});
   setRecordPanel(true);
  }
  if('exact' in d)showTime();
@@ -846,9 +887,13 @@ dialog.addEventListener('input',event=>{
 refreshSaved();
 const atlasParams=new URLSearchParams(location.search);
 const linkedNorthernTopic=atlasParams.get('north');
-if(linkedNorthernTopic==='gojoseon')visitNorthern('gojoseon',-194);
-else if(linkedNorthernTopic==='buyeo')visitNorthern('buyeo',-150);
-else render({announce:false});
+const linkedRegion=atlasParams.get('region');
+if(Object.hasOwn(northernGuides,linkedNorthernTopic))visitNorthern(linkedNorthernTopic,northernGuides[linkedNorthernTopic].year);
+else if(Object.hasOwn(regionalExplore,linkedRegion)){
+ state.year=regionalExplore[linkedRegion].year;
+ chooseRegion(linkedRegion);
+ if(atlasParams.get('view')==='timeline')window.addEventListener('DOMContentLoaded',()=>showRegionalTimeline(linkedRegion),{once:true});
+}else render({announce:false});
 const linkedMediaRegion=atlasParams.get('watch');
 const linkedJourney=atlasParams.get('journey');
 if(linkedJourney&&Object.hasOwn(mediaJourneys,linkedJourney)){

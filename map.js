@@ -65,9 +65,10 @@ function drawMap(){
  const regionalLayers=state.northernView!=='atlas'&&territoryState.on?northernLayers():[];
  const polities=ice?[]:mapTerritories();
  const showRegionalMap=regionalLayers.length>0;
+ const regionalCloseup=showRegionalMap&&(state.focus==='east'||mapState.scale>=4);
  if(polities.length){
   for(const entry of polities){
-   context.globalAlpha=showRegionalMap?.29:isRelief?.58:1;
+   context.globalAlpha=regionalCloseup?.34:isRelief?.58:1;
    draw(entry.geometry,entry.color,isRelief?'#e4dcc0':'#283f3e',.65);
   }
   context.globalAlpha=1;
@@ -79,7 +80,7 @@ function drawMap(){
  const spotlight=byId.get(state.id);
  const iceRecord=spotlight&&spotlight.id==='glacial-europe';
  const {rows,currentRoutes}=ice&&!iceRecord?{rows:[],currentRoutes:[]}:visibleMapContent();
- const markers=rows.filter(row=>!showRegionalMap||row.key!=='kr').map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
+ const markers=rows.filter(row=>!regionalCloseup||row.key!=='kr').map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
   .filter(({row,geo})=>geo&&front(geo)&&(state.focus==='all'||stopAt()||row.key==='kr'||row.event?.id===state.id||d3.geoDistance(focusRegion().center,geo)<=.7));
  drawMapLabels(polities,projection,front,markers.map(({geo})=>projection(geo)));
  gojoseonMapPoints=showRegionalMap?[]:drawGojoseon(projection,front,polities);
@@ -387,9 +388,12 @@ function centerComparison(id){
  }
  const stop=stopAt();
  if(!id&&northernActive()&&(state.northernTopic||state.focus==='east')){
+  const stage=northeastStages.balhae[0].from<=state.year
+   ?northeastStageAt('balhae',state.year):northeastStageAt('goguryeo',state.year);
   const early=state.year<-194;
-  const [lon,lat]=early?[122.2,40.1]:[123.8,42.6];
-  const scale=(early?5.3:4.65)*(mapState.mode==='flat'?1.38:1);
+  const useStage=stage&&state.northernTopic!=='buyeo';
+  const [lon,lat]=useStage?stage.center:early?[122.2,40.1]:[123.8,42.6];
+  const scale=(useStage?6.6:early?6.4:4.65)*(mapState.mode==='flat'?1.38:1);
   Object.assign(mapState,{lon,lat,scale});
   return;
  }

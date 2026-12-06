@@ -1,4 +1,4 @@
-const northernColors={gojoseon:'#efc57d',buyeo:'#8ce0ca'};
+const northernColors={gojoseon:'#efc57d',buyeo:'#8ce0ca',goguryeo:'#f0af87',balhae:'#94dded'};
 let northernHits=[];
 let northernShapes=[];
 
@@ -32,6 +32,15 @@ function northernLayers(){
    links:year===538?[['jilin','jolbon'],['jolbon','sabi']]:[['nangang','jolbon']]
   });
  }
+ for(const topic of Object.keys(northeastStages)){
+  const stage=northeastStageAt(topic,year);
+  if(!stage)continue;
+  layers.push({
+   topic,label:stage.name,labelPoint:stage.labelPoint,sites:stage.sites,
+   comparison:stage.sites.filter(id=>!['changshan','amur','dengzhou','noto'].includes(id)),
+   links:stage.links
+  });
+ }
  return layers;
 }
 
@@ -49,8 +58,9 @@ function drawNorthernMap(draw,projection,front,layers){
  for(const {topic,extent,geometry} of northernShapes){
   const color=northernColors[topic];
   const soft=extent.strength==='low';
-  draw(geometry,color+(soft?'78':'a5'),null);
-  context.setLineDash(soft?[2,5]:[7,4]);
+  const broad=topic==='goguryeo'||topic==='balhae';
+  draw(geometry,color+(soft?'73':broad?'9b':'a5'),null);
+  context.setLineDash(soft?[3,6]:[7,4]);
   draw(geometry,null,'#193136',3.4);
   draw(geometry,null,color,1.9);
   context.setLineDash([]);
@@ -75,25 +85,31 @@ function drawNorthernMap(draw,projection,front,layers){
  }
  for(const layer of layers){
   const color=northernColors[layer.topic];
-  if(state.northernView==='routes'){
+  const routeView=state.northernView==='routes';
+  const regionalView=state.focus==='east'||mapState.scale>=4;
+  if(routeView||(showAreas&&regionalView&&layer.topic!=='buyeo')){
    for(const link of layer.links){
-    const coordinates=link.map(id=>northernSites[id].geo);
-    context.lineCap='round';
-    draw({type:'LineString',coordinates},null,color+'48',mapWidth<690?18:29);
-    context.setLineDash([4,5]);
-    draw({type:'LineString',coordinates},null,color+'e8',1.55);
+    const path={type:'LineString',coordinates:link.map(id=>northernSites[id].geo)};
+    if(routeView){
+     context.lineCap='round';
+     draw(path,null,color+'48',mapWidth<690?14:21);
+     context.lineCap='butt';
+    }
+    context.setLineDash([2,6]);
+    draw(path,null,'#1c394bdb',3);
+    draw(path,null,color+'ea',1.5);
     context.setLineDash([]);
-    context.lineCap='butt';
    }
   }
   if(front(layer.labelPoint)){
    const extent=showAreas?northernExtentFor(layer.topic,state.year):null;
    const place=extent?(layer.topic==='gojoseon'?[124.25,40.45]:layer.labelPoint):layer.labelPoint;
    const [x,y]=projection(place);
-   const title=extent?extent.name:comparison?(layer.topic==='gojoseon'?'고조선':'부여'):layer.label;
+   const title=extent?extent.name:comparison?northernGuides[layer.topic].name:layer.label;
    const box=label(title,x,y,color,true);
    if(box)northernHits.push({...box,topic:layer.topic});
   }
+  if(!regionalView&&!routeView&&!comparison)continue;
   for(const id of comparison?layer.comparison:layer.sites){
    const place=northernSites[id];
    if(!front(place.geo))continue;
@@ -131,7 +147,8 @@ function pickNorthernFeature(x,y){
  }
  if(!northernShapes.length)return false;
  const geo=screenProjection&&mapGeoAt(screenProjection,[x,y]);
- const area=geo&&northernShapes.find(item=>d3.geoContains(item.geometry,geo));
+ const containing=geo?northernShapes.filter(item=>d3.geoContains(item.geometry,geo)):[];
+ const area=containing.find(item=>item.topic===state.northernTopic)||containing.at(-1);
  if(!area)return false;
  showNorthernExtent(area.topic);
  return true;

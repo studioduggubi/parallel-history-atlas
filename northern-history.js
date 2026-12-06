@@ -132,6 +132,7 @@ function northernExtentFor(topic,year){
   if(year<-900||year>=-108)return null;
   return northernExtents[year<-500?'earlyGoj':year<-300?'beforeYan':year<-194?'afterYan':'wiman'];
  }
- if(year<-194||year>=494)return null;
+ if(Object.hasOwn(northeastStages,topic))return northeastStageAt(topic,year);
+ if(topic!=='buyeo'||year<-194||year>=494)return null;
  return northernExtents[year<1?'earlyBuyeo':year<330?'mainBuyeo':'lateBuyeo'];
 }

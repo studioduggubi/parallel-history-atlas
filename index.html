@@ -7,29 +7,31 @@
 <meta name="theme-color" content="#101d28">
 <title>겹의 역사 · 그때 세계는?</title>
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=17">
 <script defer src="assets/d3.min.js"></script>
 <script defer src="history.js"></script>
 <script defer src="cultures.js"></script>
 <script defer src="deep-time.js"></script>
-<script defer src="regional-history.js"></script>
+<script defer src="regional-history.js?v=17"></script>
+<script defer src="regional-expansion.js?v=17"></script>
 <script defer src="assets/paleo/sealevel.js"></script>
 <script defer src="ice-age.js"></script>
-<script defer src="northern-history.js"></script>
+<script defer src="northern-history.js?v=17"></script>
+<script defer src="northeast-history.js?v=17"></script>
 <script defer src="history-review.js"></script>
 <script defer src="artifacts.js"></script>
 <script defer src="period-media.js"></script>
 <script defer src="period-media-world.js"></script>
 <script defer src="period-media-ui.js"></script>
-<script defer src="app.js"></script>
+<script defer src="app.js?v=17"></script>
 <script defer src="assets/land.js"></script>
 <script defer src="assets/territories-index.js"></script>
 <script defer src="territory-labels.js"></script>
-<script defer src="territories.js"></script>
+<script defer src="territories.js?v=17"></script>
 <script defer src="relief.js"></script>
 <script defer src="paleo-map.js"></script>
-<script defer src="northern-map.js"></script>
-<script defer src="map.js"></script>
+<script defer src="northern-map.js?v=17"></script>
+<script defer src="map.js?v=17"></script>
 </head>
 <body>
 <a class="skip" href="#scene">시대 탐색으로 이동</a>
@@ -88,14 +90,15 @@
      <button type="button" id="open-gojoseon">고조선</button>
      <button type="button" data-focus-region="west" aria-pressed="false">중동</button>
      <button type="button" data-focus-region="med" aria-pressed="false">지중해</button>
-     <button type="button" id="open-regions">다른 지역</button>
+     <button type="button" id="open-regions">대륙별 기록</button>
     </nav>
     <div class="ice-tools" aria-label="주제별 탐방">
      <button type="button" id="open-ice">인류의 이동</button>
      <button type="button" id="open-buyeo">부여</button>
+     <button type="button" id="open-northeast">고구려·발해</button>
      <button type="button" id="open-period-media" title="영화와 드라마의 배경 둘러보기">시대극</button>
      <div id="northern-controls" hidden>
-      <button type="button" id="northern-view" title="고조선·부여 지도 해석 고르기">추정 영토</button>
+      <button type="button" id="northern-view" title="고대 동북아 지도 해석 고르기">추정 영토</button>
       <span id="northern-key"></span>
      </div>
      <div id="ice-controls" hidden>

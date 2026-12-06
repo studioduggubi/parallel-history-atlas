@@ -125,8 +125,14 @@ const featuredPolities = new Set(['Joseon','Goryeo','Goguryeo','Baekje','Silla',
 function mapTerritories(){
  const panel=territoryState.panel;
  if(!panel)return [];
- const active=panel.filter(entry=>entry.name!=='Gojoseon'||
-  state.year<=-109&&(!northernActive()||state.northernView==='atlas'));
+ const customized=northernActive()&&state.northernView!=='atlas';
+ const active=panel.filter(entry=>{
+  if(entry.name==='Gojoseon')return state.year<=-109&&!customized;
+  if(!customized)return true;
+  if(entry.name==='Goguryeo'||entry.name==='Kingdom of Goguryeo')return !northeastStageAt('goguryeo',state.year);
+  if(entry.name==='Balhae'||entry.name==='Balhae Kingdom')return !northeastStageAt('balhae',state.year);
+  return true;
+ });
  if(territoryState.dense)return active;
  const nearby=stopAt()?null:state.focus==='all'?null:focusRegion().center;
  const minArea=mapState.scale>2?85000:180000;
