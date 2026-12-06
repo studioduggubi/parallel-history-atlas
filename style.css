@@ -630,3 +630,15 @@ body.touring button.ask-launcher { bottom:128px; }
 @media(max-height:500px) {
  .ask-subject-photo { display:none; }
 }
+
+
+.work-heading { display:flex; gap:12px; align-items:flex-start; margin-bottom:8px; }
+.work-heading > div { flex:1; min-width:0; }
+#dialog-body .work-heading .media-setting { margin-bottom:0; }
+.work-preview { flex:0 0 clamp(85px, 25vw, 114px); min-width:0; margin:0; }
+.work-preview > a { display:block; background:#1d353e; border-radius:6px; overflow:hidden; }
+.work-preview img { display:block; width:100%; aspect-ratio:5 / 4; object-fit:contain; }
+.work-preview:has(a[href*="loc.gov"]) img { aspect-ratio:3 / 4; }
+.work-preview figcaption { font-size:.64rem; line-height:1.35; margin-top:3px; color:var(--muted); }
+.work-preview[hidden] { display:none; }
+.context-work .work-heading { margin-bottom:10px; }

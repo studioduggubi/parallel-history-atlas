@@ -27,13 +27,29 @@ function mediaAge(event){
  const approximate=event.id==='shang-yang'||event.id==='confucius-lu';
  return yearText(event.year)+(approximate?'경':'');
 }
+function mediaPreview(work){
+ const preview=periodMediaPreviews[work.id];
+ if(!preview)return '';
+ const [image,url,label]=preview;
+ const alt=work.title+' · '+label;
+ return '<figure class="work-preview"><a href="'+safe(url)+'" target="_blank" rel="noopener" aria-label="'+safe(alt)+'">'+
+  '<img src="'+safe(image)+'" alt="'+safe(alt)+'" loading="lazy" decoding="async" referrerpolicy="strict-origin-when-cross-origin"></a>'+
+  '<figcaption>'+safe(label)+'</figcaption></figure>';
+}
+document.addEventListener('error',event=>{
+ if(event.target instanceof HTMLImageElement){
+  const preview=event.target.closest('.work-preview');
+  if(preview)preview.hidden=true;
+ }
+},true);
 function mediaCard(work){
  const event=byId.get(work.event);
  const historyUrl=sources[event.source]?.[1]||event.source;
  const date=mediaAge(event);
- return '<article class="media-card" tabindex="-1" data-work="'+work.id+'"><div class="media-card-meta">'+safe(work.type)+' · '+safe(work.release)+
+ return '<article class="media-card" tabindex="-1" data-work="'+work.id+'"><div class="work-heading">'+mediaPreview(work)+
+  '<div><div class="media-card-meta">'+safe(work.type)+' · '+safe(work.release)+
   '<span>'+safe(work.basis)+'</span></div><h4>'+safe(work.title)+(work.original?' <small>'+safe(work.original)+'</small>':'')+'</h4>'+
-  '<p class="media-setting">'+safe(work.setting)+'</p><p>'+safe(work.plot)+'</p>'+
+  '<p class="media-setting">'+safe(work.setting)+'</p></div></div><p>'+safe(work.plot)+'</p>'+
   '<p class="media-history"><strong>역사로 읽기</strong> '+safe(work.history)+'</p>'+
   '<div class="media-links"><button type="button" data-watch-map="'+work.id+'" aria-label="'+safe(work.title+' · '+date+' 지도에서 보기')+'">'+safe(date)+' 지도에서 보기</button>'+
   sourceLink(['작품 소개',work.url])+sourceLink(['역사 자료',historyUrl])+
@@ -234,9 +250,10 @@ function rankContextMedia(year,subject){
 function renderContextMedia(items,year){
  return '<div class="context-works">'+items.map(({work,years,culture,linked})=>{
   const relation=linked&&years===0?'직접 관련':years===0?'같은 시기':('약 '+count.format(years)+'년 '+(work.from>year?'뒤':'앞'));
-  return '<article class="media-card context-work"><p class="media-card-meta">'+safe(relation)+
-   (culture?'':' · 다른 문화권')+' · '+safe(work.type)+'</p><h4>'+safe(work.title)+' <small>'+safe(work.release)+'</small></h4>'+
-   '<p class="media-setting">'+safe(work.setting)+'</p><p>'+safe(work.history)+'</p>'+
+  return '<article class="media-card context-work" data-work="'+work.id+'"><div class="work-heading">'+mediaPreview(work)+
+   '<div><div class="media-card-meta">'+safe(relation)+(culture?'':' · 다른 문화권')+' · '+safe(work.type)+'</div>'+
+   '<h4>'+safe(work.title)+' <small>'+safe(work.release)+'</small></h4><p class="media-setting">'+safe(work.setting)+'</p></div></div>'+
+   '<p>'+safe(work.history)+'</p>'+
    '<div class="media-links"><button type="button" data-watch-map="'+work.id+'">배경 지도로</button>'+
    sourceLink(['작품 출처',work.url])+'</div></article>';
  }).join('')+'</div>';

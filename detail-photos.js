@@ -27,22 +27,24 @@ const polityPhotoRecords={
  'Etruscans':'etruscan-cities','Roman Republic':'rome-republic','Carthage':'carthage-found',
  'Minoan civilization':'minoan-palaces','Mycenaean Greece':'mycenaean-centres'
 };
+const polityDetailPhotos={
+ 'Kingdom of Armenia':['Arsames I coin 240 BC.jpg','소페네의 아르사메스 1세 주화 · 기원전 240년경, 인근 오론테스 왕조 계열'],
+ 'Seleucid Empire':['Seleukos I Nikator Tetradrachm from Babylon.jpg','셀레우코스 1세 치하 바빌론의 은화 · 기원전 311~300년경']
+};
 const commonsPhotos=new Map();
-const polityPhotos=new Map();
+const articlePhotos=new Map();
 const commonsSearch=query=>'https://commons.wikimedia.org/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(query);
 function detailPhotoMarkup({record,artifact,query,polity}){
  const local=renderArtifact(artifact||artifactByEvent[record?.id]||artifactByPolity[polity]);
  if(local)return local;
  const photoId=record?.id||polityPhotoRecords[polity];
- const hint=detailPhotos[photoId];
- if(!hint&&!query)return '';
- const fallbackPolity=polity&&!hint;
- const data=hint?' data-detail-photo="'+safe(photoId)+'"':
-  fallbackPolity?' data-polity-photo="'+safe(polity)+'"':'';
- const search=safe(commonsSearch(query||record.title));
- return '<div class="detail-photo"'+data+' data-photo-search="'+search+'"'+
-  (hint||fallbackPolity?' aria-live="polite"':'')+'>'+
-  (hint||fallbackPolity?'<p class="photo-status">사진을 불러오는 중…</p>':'<a href="'+search+'" target="_blank" rel="noopener">위키미디어 사진 찾아보기 ↗</a>')+'</div>';
+ const hint=detailPhotos[photoId]||polityDetailPhotos[polity];
+ const lookup=polity||record?.title;
+ if(!lookup)return '';
+ const data=hint?' data-detail-photo="'+safe(hint[0])+'" data-photo-caption="'+safe(hint[1])+'"':
+  ' data-photo-article="'+safe(lookup)+'" data-photo-language="'+(polity?'en':'ko')+'"';
+ return '<div class="detail-photo"'+data+' data-photo-search="'+safe(commonsSearch(query||lookup))+'">'+
+  '<p class="photo-status" aria-live="polite">사진을 불러오는 중…</p></div>';
 }
 async function fetchCommonsPhoto(title){
  if(!commonsPhotos.has(title)){
@@ -59,15 +61,17 @@ async function fetchCommonsPhoto(title){
    const info=(await response.json()).query?.pages?.[0]?.imageinfo?.[0];
    const thumb=new URL(info?.thumburl||info?.url);
    const original=new URL(info.descriptionurl);
-   const meta=info.extmetadata;
+   const meta=info.extmetadata||{};
    const license=meta.LicenseShortName?.value;
-   if(thumb.origin!=='https://upload.wikimedia.org'||original.origin!=='https://commons.wikimedia.org'||
+   if(!['https://upload.wikimedia.org','https://thumb.wikimedia.org'].includes(thumb.origin)||
+    original.origin!=='https://commons.wikimedia.org'||
     !/^(?:CC BY(?:-SA)? [\d.]+|CC0(?: 1.0)?|Public domain)$/i.test(license))throw new Error('Photo metadata incomplete');
    const credit=document.createElement('template');
    credit.innerHTML=meta.Artist?.value||'';
    const artist=credit.content.textContent.trim().replace(/\s+/g,' ').slice(0,180);
    if(/^CC BY/i.test(license)&&!artist)throw new Error('Photo credit unavailable');
    const licenseUrl=meta.LicenseUrl?.value?.replace(/^http:/,'https:')||'';
+   for(const field of ['utm_source','utm_campaign','utm_content'])thumb.searchParams.delete(field);
    return {thumb:thumb.href,original:original.href,artist,license,
     licenseUrl:licenseUrl.startsWith('https://creativecommons.org/')?licenseUrl:''};
   })().catch(error=>{commonsPhotos.delete(title);throw error;});
@@ -75,31 +79,32 @@ async function fetchCommonsPhoto(title){
  }
  return commonsPhotos.get(title);
 }
-async function findPolityPhoto(title){
- if(!polityPhotos.has(title)){
+async function findArticlePhoto(title,language){
+ const key=language+':'+title;
+ if(!articlePhotos.has(key)){
   const load=(async()=>{
    const params=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',titles:title,
-    prop:'pageimages|pageprops',piprop:'name',pilicense:'free',ppprop:'disambiguation'});
-   const response=await fetch('https://en.wikipedia.org/w/api.php?'+params,{
+    prop:'pageimages|pageprops',piprop:'name',pilicense:'free',ppprop:'disambiguation',redirects:'1'});
+   const response=await fetch((language==='en'?'https://en.wikipedia.org':'https://ko.wikipedia.org')+'/w/api.php?'+params,{
     credentials:'omit',signal:AbortSignal.timeout(7000)
    });
-   if(!response.ok)throw new Error('Polity image lookup unavailable');
+   if(!response.ok)throw new Error('Article image lookup unavailable');
    const page=(await response.json()).query?.pages?.[0];
    const name=page?.pageimage;
-   if(page?.missing||page?.pageprops?.disambiguation!==undefined||!name||/\.(svg|gif)$/i.test(name)||
-    /(flag|coat of arms|emblem|map|territory|logo)/i.test(name.replaceAll('_',' ')))throw new Error('No suitable lead image');
+   if(page?.missing||page?.pageprops?.disambiguation!==undefined||!name||!/\.(jpe?g|png|webp)$/i.test(name)||
+    /\b(flag|coat of arms|emblem|map|territory|logo)\b/i.test(name.replaceAll('_',' ')))throw new Error('No suitable lead image');
    return fetchCommonsPhoto(name);
-  })().catch(error=>{polityPhotos.delete(title);throw error;});
-  polityPhotos.set(title,load);
+  })().catch(error=>{articlePhotos.delete(key);throw error;});
+  articlePhotos.set(key,load);
  }
- return polityPhotos.get(title);
+ return articlePhotos.get(key);
 }
 function loadDetailPhotos(scope){
- for(const box of scope.querySelectorAll(':is([data-detail-photo],[data-polity-photo]):not([data-photo-started])')){
+ for(const box of scope.querySelectorAll(':is([data-detail-photo],[data-photo-article]):not([data-photo-started])')){
   box.dataset.photoStarted='';
-  const hint=detailPhotos[box.dataset.detailPhoto];
-  const caption=hint?.[1]||'위키백과 문서 대표 사진 · 촬영 시기와 장소는 원본에서 확인';
-  const request=hint?fetchCommonsPhoto(hint[0]):findPolityPhoto(box.dataset.polityPhoto);
+  const {detailPhoto,photoArticle,photoLanguage}=box.dataset;
+  const caption=box.dataset.photoCaption||'위키백과 문서 대표 사진 · 촬영 시기와 장소는 원본에서 확인';
+  const request=detailPhoto?fetchCommonsPhoto(detailPhoto):findArticlePhoto(photoArticle,photoLanguage);
   const fallback=()=>{
    box.innerHTML='<a href="'+safe(box.dataset.photoSearch)+'" target="_blank" rel="noopener">위키미디어에서 사진 보기 ↗</a>';
   };
