@@ -1,6 +1,7 @@
 // An empty endpoint enables the built-in record guide. Any configured
-// endpoint is public. The model credential belongs in the Worker secret.
+// endpoint is public. Only the server reads the model credential.
 const historyAskEndpoint=document.querySelector('meta[name="history-ask-endpoint"]')?.content.trim()||'';
+const historyAskUsesAppsScript=historyAskEndpoint.startsWith('https://script.google.com/');
 const historyAsk = {turns:[],pending:null,event:null};
 
 function askContext() {
@@ -62,9 +63,9 @@ function showHistoryAsk(event=null){
  const context=askContext();
  showPanel('역사 질문','<div class="history-ask"><p class="ask-location">지금 보는 지도 · '+safe(yearText(context.year))+
   ' · '+safe(context.region)+(context.event?' · '+safe(context.event.title):'')+'</p><div id="ask-conversation" aria-live="polite" aria-relevant="additions text"></div>'+
-  '<div id="ask-starters">'+askSuggestionMarkup()+'</div>'+
+  '<div class="ask-start" id="ask-starters"><p>지금 보는 시대나 나라에 대해 물어보세요.</p>'+askSuggestionMarkup()+'</div>'+
   '<form class="ask-form" id="history-ask-form"><label class="sr" for="history-question">역사 질문</label>'+
-  '<input id="history-question" required maxlength="280" autocomplete="off" placeholder="역사에서 궁금한 것">'+
+  '<input id="history-question" required maxlength="280" autocomplete="off" enterkeyhint="send" placeholder="궁금한 점을 물어보세요">'+
   '<button type="submit">보내기</button></form>'+
   '<p class="ask-mode">'+(historyAskEndpoint?'Gemini · 질문과 관련 지도 기록이 Google로 전송됩니다. 개인정보는 입력하지 마세요.':'지도 자료 답변 · Gemini 연동 준비 중')+'</p></div>');
  renderAskConversation();
@@ -102,18 +103,20 @@ function renderAskConversation({scroll=false}={}){
 }
 function askLocalResult(brief,records,error){
  if(brief)return {label:'지도 자료 답변',paragraphs:brief.answer,records,sources:brief.sources};
- const lead=error?'Gemini 답변에 연결하지 못했어요. 지도에서 확인할 수 있는 기록을 보여드릴게요.':
-  '지도에서 이 질문과 가까운 기록을 찾았어요.';
+ const lead=error==='limit'?'Gemini 질문 한도에 도달했어요. 잠시 후 다시 시도해 주세요.':
+  error?'Gemini 답변에 연결하지 못했어요. 지도에서 확인할 수 있는 기록을 보여드릴게요.':
+   '지도에서 이 질문과 가까운 기록을 찾았어요.';
  const notes=records.slice(0,2).map(event=>event.title+' · '+event.detail);
  return {
   label:'관련 지도 기록',
-  paragraphs:notes.length?[lead,...notes]:['지도 자료에서 이 질문에 답할 기록을 찾지 못했어요. 시대, 인물이나 사건 이름을 넣어 다시 물어보세요.'],
+  paragraphs:notes.length?[lead,...notes]:[...(error?[lead]:[]),'지도 자료에서 이 질문에 답할 기록을 찾지 못했어요. 시대, 인물이나 사건 이름을 넣어 다시 물어보세요.'],
   records,sources:askReferences(records)
  };
 }
 async function askGemini(question,context,records,signal){
  const response=await fetch(historyAskEndpoint,{
-  method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',signal,
+  method:'POST',headers:{'Content-Type':historyAskUsesAppsScript?'text/plain;charset=UTF-8':'application/json'},
+  credentials:'omit',signal,
   body:JSON.stringify({
    question,
    context:{year:context.year,region:context.region,scene:context.scene},
@@ -123,8 +126,10 @@ async function askGemini(question,context,records,signal){
    }))
   })
  });
- if(!response.ok)throw new Error('History answer unavailable');
+ if(response.status===429)throw new Error('limit');
+ if(!response.ok)throw new Error('unavailable');
  const result=await response.json();
+ if(result.error==='limit')throw new Error('limit');
  if(typeof result.answer!=='string'||!result.answer.trim())throw new Error('History answer empty');
  const cited=Array.isArray(result.recordIds)?records.filter(event=>result.recordIds.includes(event.id)):[];
  return {label:'Gemini 답변',paragraphs:result.answer.trim().split(/\n\s*\n/),records:cited,sources:askReferences(cited)};
@@ -151,8 +156,8 @@ async function submitHistoryAsk(raw){
  const timer=setTimeout(()=>controller.abort(),20000);
  try{
   Object.assign(turn,await askGemini(question,context,records,controller.signal));
- }catch{
-  Object.assign(turn,askLocalResult(null,records,true));
+ }catch(error){
+  Object.assign(turn,askLocalResult(null,records,error.message==='limit'?'limit':'unavailable'));
  }finally{
   clearTimeout(timer);
   turn.loading=false;

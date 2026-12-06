@@ -86,6 +86,17 @@ function showTerritory(entry) {
  const photoId=artifactByPolity[entry.name];
  if(activeWar())$('#territory-year').textContent=entry.note||territoryDate(territoryState.era)+' · 세력권 근사';
  $('#territory-photo').innerHTML=renderArtifact(photoId)+(entry.source?sourceLink(sources[entry.source]):'');
+ const story=europeanPolity(entry,state.year);
+ const button=$('#territory-story');
+ button.hidden=!story;
+ button.onclick=story?()=>{
+  const title=translated||entry.name;
+  closeTerritory();
+  showPanel(title,'<p class="card-label">'+safe(yearText(state.year))+'</p><p>'+safe(story.detail)+
+   '</p><div class="record-list">'+story.records.map(id=>record(byId.get(id))).join('')+
+   '</div><div class="modal-actions">'+story.refs.map(id=>sourceLink(sources[id])).join('')+
+   '<button type="button" data-region-timeline="europe">유럽 전체 연표</button></div>');
+ }:null;
  $('#territory-popover').hidden = false;
  scheduleMap();
 }

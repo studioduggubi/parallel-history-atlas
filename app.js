@@ -25,7 +25,7 @@ const chapters=[
  {from:676,year:762,name:'남북국과 교역로',korea:'bal-jp',world:['bag','uyghur','charl']},
  {from:818,year:830,name:'해동성국 발해와 세계',korea:'bal-high',world:['maya','casarabe','ghana']},
  {from:936,year:1231,name:'고려와 몽골 제국',korea:'mongkol',world:['mongol','bagfall','aot']},
- {from:1392,year:1453,name:'15세기 중엽',korea:'hun',world:['ottoman','gut','tawan']},
+ {from:1392,year:1453,name:'15세기 중엽',korea:'hun',world:['ottoman','castillon-1453','tawan']},
  {from:1470,year:1492,name:'대양 항해의 시대',korea:'code',world:['col','songhai','gama']},
  {from:1592,year:1603,name:'전쟁과 동아시아 재편',korea:'imjin',world:['edo','hoi','roimata']},
  {from:1700,year:1776,name:'18세기의 혁명과 교역',korea:'kyuj',world:['us','fr','cook']},
