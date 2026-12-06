@@ -646,3 +646,10 @@ body.touring button.ask-launcher { bottom:128px; }
 .polity-references { align-items:center; }
 .polity-references > a, .polity-references > span:not(:empty) { margin:2px 7px 2px 0; }
 .polity-references > span:empty { display:none; }
+
+.screen-online { margin-top: 16px; }
+.screen-online:has(>h3) { padding-top: 12px; border-top: 1px solid var(--line); }
+.screen-online [data-screen-more] { margin-top: 8px; }
+.screen-more-local { margin-top: 8px; }
+.screen-more-local summary { cursor: pointer; padding-block: 8px; }
+.screen-online .context-works { margin-top: 8px; }

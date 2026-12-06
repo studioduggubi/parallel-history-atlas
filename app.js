@@ -1054,5 +1054,10 @@ if(linkedJourney&&Object.hasOwn(mediaJourneys,linkedJourney)){
 }else if(linkedMediaRegion)showPeriodMedia(linkedMediaRegion);
 
 const linkedEvent=byId.get(atlasParams.get('event'));
-if(atlasParams.get('ask')==='1')window.addEventListener('DOMContentLoaded',()=>showHistoryAsk(linkedEvent),{once:true});
+if(atlasParams.get('films')==='1'){
+ window.addEventListener('DOMContentLoaded',()=>{
+  if(linkedEvent) showContextMedia(linkedEvent,false);
+  else if(Object.hasOwn(warCampaigns,linkedWar))showWarFilms(linkedWar);
+ },{once:true});
+}else if(atlasParams.get('ask')==='1')window.addEventListener('DOMContentLoaded',()=>showHistoryAsk(linkedEvent),{once:true});
 else if(linkedEvent)window.addEventListener('DOMContentLoaded',()=>showEvent(linkedEvent.id,areaTrack.get(linkedEvent.region)?.id),{once:true});

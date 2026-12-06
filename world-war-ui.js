@@ -25,7 +25,8 @@ function showWars(id,year){
   '<div class="record-list">'+ids.map(key=>record(byId.get(key))).join('')+'</div>'+
   '<h3>이 해를 배경으로 한 작품</h3>'+
   (films.length?mediaGroupsHtml(films):'<p>아래에서 이 전쟁을 다룬 작품 전체를 볼 수 있어요.</p>')+
-  '<div class="modal-actions"><button type="button" data-war-films="'+id+'">이 전쟁의 작품 전체 보기</button></div>'+guide);
+  '<div class="modal-actions"><button type="button" data-war-screen="'+id+'" data-war-preview="'+year+'">'+year+'년 작품 더 찾기</button>'+
+  '<button type="button" data-war-films="'+id+'">이 전쟁의 작품 전체 보기</button></div>'+guide);
 }
 function visitWar(id,year,theater=warFocus?.theater||'europe',event=null){
  const campaign=warCampaigns[id];
@@ -47,7 +48,7 @@ function visitWar(id,year,theater=warFocus?.theater||'europe',event=null){
 }
 function showWarFilms(id){
  const campaign=warCampaigns[id];
- showPanel(campaign.name+'의 영화와 드라마','<div class="modal-actions"><button type="button" data-war-open="'+id+'">전쟁 연표로 돌아가기</button></div>'+mediaGroupsHtml(filmsForWar(id)));
+ showContextMedia(null,false,{war:id,wholeWar:true,year:activeWar()&&warFocus.id===id?state.year:campaign.defaultYear,title:campaign.name});
 }
 function warRows(){
  const [,ids]=warYears[state.year];

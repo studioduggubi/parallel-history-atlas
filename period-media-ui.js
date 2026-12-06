@@ -15,9 +15,15 @@ const mediaEras=[
 ];
 const mediaView={view:'now',query:'',era:'',event:null};
 let mediaJourney=null;
+const warFilmPlaceTerms={
+ Japan:/일본|진주만|미드웨이|태평양|이오지마|오키나와/,
+ France:/프랑스|덩케르크|노르망디|생말로/,Poland:/폴란드|크라쿠프|아우슈비츠/,
+ Germany:/독일|노르망디|스탈린그라드/,'United Kingdom':/영국|덩케르크/,
+ 'Soviet Union':/독소전|소련|스탈린그라드/,'United States':/미군|미국|진주만/
+};
 
 function onScreenYear(work){
- return state.year>=work.from&&state.year<=work.to;
+ return !work.undated&&state.year>=work.from&&state.year<=work.to;
 }
 function mediaEventButton(id){
  const works=mediaByEvent.get(id);
@@ -105,7 +111,7 @@ function renderMediaResults(){
  if(!body&&view==='now'&&!terms.length&&!eraRange){
   const distance=work=>Math.min(Math.abs(state.year-work.from),Math.abs(state.year-work.to));
   const nearby=[...periodMedia].sort((a,b)=>distance(a)-distance(b)).slice(0,4);
-  body='<p class="media-empty">이 연도의 작품은 아직 없어요. 연도가 가까운 작품을 둘러보세요.</p>'+mediaGroupsHtml(nearby);
+  body='<p class="media-empty">가까운 시대의 작품</p>'+mediaGroupsHtml(nearby);
  }
  results.innerHTML='<p class="media-count" aria-live="polite">'+safe(heading)+' <span>'+selected.length+'편</span></p>'+
   (body||'<p class="media-empty">조건에 맞는 작품이 없어요.</p>');
@@ -126,7 +132,8 @@ function showPeriodMedia(view='now',focus=null,{event=null,query=''}={}){
  showPanel('영화·드라마로 읽는 역사','<div class="media-catalog">'+
   '<nav class="media-nav" aria-label="작품 둘러보기">'+quick('now','지금 연도')+quick('journeys','작품으로 훑기')+quick('all','전체 작품')+
   '<label class="sr" for="media-region">지역 고르기</label><select id="media-region"><option value="">지역 고르기</option>'+regionOptions+'</select></nav>'+
-  filters+chinaSections+'<div id="media-results"></div></div>');
+  filters+chinaSections+(view==='now'?'<div class="modal-actions"><button type="button" data-find-map-screen>이 연도 작품 더 찾기</button></div>':'')+
+  '<div id="media-results"></div></div>');
  renderMediaResults();
  if(focus==='select')$('#media-region').focus({preventScroll:true});
  if(focus==='quick')$('.media-nav [aria-pressed="true"]')?.focus({preventScroll:true});
@@ -224,53 +231,58 @@ function contextualMediaRegions(subject,year){
   europe:year<500?['mediterranean']:['europe'],all:[]})[state.focus]||
   groups[regionById.get(state.focus)?.areas[0]]||[];
 }
-function rankContextMedia(year,subject){
+function rankContextMedia(year,subject,options={}){
+ const {topic,war,theater,wholeWar,exactPlace}=screenSearchContext(year,subject,options);
  const regions=contextualMediaRegions(subject,year);
- const limit=year<-1700?2200:year<-700?1050:year<500?650:year<1800?270:year<1900?140:75;
- const focusTerms=[
-  [/로마|에트루리아|카르타고|포에니|시라쿠사|시칠리아|이베리아|마살리아|서지중해|갈리아/,'punic-wars','ancient-rome'],
-  [/그리스|스파르타|아테네|에게해|페르시아|마케도니아|폴리스|헬레니즘/,'persian-wars','hellenistic'],
-  [/미노스|미케네|청동기|키클라데스/,'bronze-aegean']
- ];
- const matches=focusTerms.find(([pattern])=>pattern.test(subject?.title||''));
- return periodMedia.map(work=>{
-  const region=mediaGroups[work.group][0];
-  const years=year<work.from?work.from-year:Math.max(0,year-work.to);
-  const regionRank=regions.indexOf(region);
+ return periodMedia.flatMap(work=>{
   const linked=work.event===subject?.id;
-  const related=linked||matches?.includes(work.group);
-  const culture=!regions.length||regionRank>=0||Boolean(related);
-  const preference=regionRank<0?0:Math.max(0,3-regionRank)*limit*.06;
-  const score=linked?-1:culture?(related?0:limit*.27)+Math.min(years,limit)-preference:limit*3+years;
-  return {work,years,culture,linked,score};
- }).filter(item=>item.linked||item.years<=(item.culture?limit:limit*.35))
-  .sort((a,b)=>Number(b.linked)-Number(a.linked)||Number(b.culture&&b.years===0)-Number(a.culture&&a.years===0)||a.score-b.score)
-  .slice(0,4);
+  const event=byId.get(work.event);
+  const warWork=war&&warFilmIds.has(work.id)&&worldWarAt(event.year)===war;
+  const theaterMatch=!theater||warTheaterFor(event)===theater;
+  const workText=work.setting+' '+work.history;
+  const subjectMatch=!exactPlace||Boolean(warFilmPlaceTerms[exactPlace]?.test(workText));
+  const warTopicMatch=!topic?.warEvidence||topic.warEvidence.test(work.original||'')||
+   (topic.term==='Pearl Harbor'&&/진주만/.test(workText))||(topic.term==='Normandy landings'&&/노르망디/.test(workText))||
+   (topic.term==='Holocaust'&&/게토|홀로코스트|아우슈비츠/.test(workText));
+  const distance=Math.max(0,work.from-year,year-work.to);
+  const relevant=topic?topic.groups.includes(work.group)&&warTopicMatch:war?warWork&&theaterMatch&&subjectMatch:
+   subject?.polity?false:regions.includes(mediaGroups[work.group][0])||(!subject&&!regions.length);
+  const limit=topic?.near??(war?0:year<500?65:year<1900?45:18);
+  if(!linked&&(!relevant||(!wholeWar&&!work.undated&&distance>limit)))return [];
+  const reach=work.reach??(officialMediaReach.test(work.url)?4:2);
+  return [{work,years:distance,linked,wholeWar,score:(linked?400:wholeWar?250:work.undated?20:distance===0?220:170-Math.min(distance,145))+reach*4}];
+ }).sort((a,b)=>b.score-a.score||a.years-b.years);
 }
 function renderContextMedia(items,year){
- return '<div class="context-works">'+items.map(({work,years,culture,linked})=>{
-  const relation=linked&&years===0?'직접 관련':years===0?'같은 시기':('약 '+count.format(years)+'년 '+(work.from>year?'뒤':'앞'));
+ return '<div class="context-works">'+items.map(({work,years,linked,wholeWar})=>{
+  const relation=work.undated?'관련 전승·문화':linked?'직접 관련':wholeWar?'전쟁과 관련':years===0?'같은 시기':('약 '+count.format(years)+'년 '+(work.from>year?'뒤':'앞'));
   return '<article class="media-card context-work" data-work="'+work.id+'"><div class="work-heading">'+mediaPreview(work)+
-   '<div><div class="media-card-meta">'+safe(relation)+(culture?'':' · 다른 문화권')+' · '+safe(work.type)+'</div>'+
+   '<div><div class="media-card-meta">'+safe(relation)+' · '+safe(work.type)+'</div>'+
    '<h4>'+safe(work.title)+' <small>'+safe(work.release)+'</small></h4><p class="media-setting">'+safe(work.setting)+'</p></div></div>'+
    '<p>'+safe(work.history)+'</p>'+
    '<div class="media-links"><button type="button" data-watch-map="'+work.id+'">배경 지도로</button>'+
    sourceLink(['작품 출처',work.url])+'</div></article>';
  }).join('')+'</div>';
 }
-function contextMediaMarkup(year,subject){
- const matches=rankContextMedia(year,subject);
- return matches.length?renderContextMedia(matches,year):
-  '<p>이 연도와 지역에 가까운 작품을 아직 찾지 못했어요.</p><button type="button" data-period-media="all">전체 작품 보기</button>';
+function contextMediaMarkup(matches,year){
+ const cards=renderContextMedia(matches.slice(0,8),year);
+ return matches.length>8?cards+'<details class="screen-more-local"><summary>다른 관련 작품 '+(matches.length-8)+'편</summary>'+
+  renderContextMedia(matches.slice(8),year)+'</details>':matches.length?cards:'';
 }
-function showContextMedia(subject=null,useMapYear=false){
- const year=useMapYear?state.year:subject?.year??state.year;
- const switchYear=subject&&subject.year!==state.year
+function showContextMedia(subject=null,useMapYear=false,options={}){
+ const year=options.year??(useMapYear?state.year:subject?.year??state.year);
+ const switchYear=subject&&subject.year!==state.year&&!options.war
   ?'<button type="button" data-media-change-year>'+safe(yearText(useMapYear?subject.year:state.year))+
     (useMapYear?' 기록 연도로 보기':' 지도 연도로 보기')+'</button>':'';
- const title=subject?.title||focusRegion().label;
- showPanel('이 시대 영화·드라마','<p class="card-label">'+safe(yearText(year))+' · '+safe(title)+'</p>'+
-  '<div class="modal-actions">'+switchYear+'<button type="button" data-period-media="all">전체 작품</button></div>'+
-  contextMediaMarkup(year,subject));
+ const context=screenSearchContext(year,subject,options);
+ const matches=rankContextMedia(year,subject,options);
+ const label=options.wholeWar?(options.war==='2'?'1939~1945년':'1914~1918년'):yearText(year);
+ const warBack=options.war?'<button type="button" data-war-open="'+safe(options.war)+'" data-war-preview="'+year+'">전쟁 연표</button>':'';
+ showPanel(options.wholeWar?context.title+'의 영화와 드라마':'이 시대 영화·드라마',
+  '<p class="card-label">'+safe(label)+' · '+safe(context.title)+'</p>'+
+  '<div class="modal-actions">'+switchYear+warBack+'<button type="button" data-period-media="all">전체 작품</button>'+
+  '<button type="button" data-jump-online>온라인 작품</button></div>'+
+  contextMediaMarkup(matches,year)+screenOnlineSlot());
+ beginScreenDiscovery($('#dialog-body [data-screen-online]'),context,matches.map(item=>item.work));
  return {subject,useMapYear};
 }

@@ -106,7 +106,9 @@ function renderAskConversation({scroll=false}={}){
   const text=turn.paragraphs.map(p=>'<p>'+safe(p)+'</p>').join('');
   const refs=turn.sources.length?'<details class="ask-sources"><summary>출처 '+turn.sources.length+'개</summary><ul>'+
    turn.sources.map(ref=>'<li>'+sourceLink(ref)+'</li>').join('')+'</ul></details>':'';
-  return question+'<article class="ask-answer"><small>'+safe(turn.label)+'</small>'+text+(turn.media?.length?renderContextMedia(turn.media,turn.mediaYear):'')+askRecordButtons(turn.records)+refs+'</article>';
+  return question+'<article class="ask-answer"><small>'+safe(turn.label)+'</small>'+text+(turn.media?.length?renderContextMedia(turn.media,turn.mediaYear):'')+askRecordButtons(turn.records)+refs+
+   (turn.screen?'<button type="button" data-ask-screen="'+historyAsk.turns.indexOf(turn)+'">'+
+    safe(yearText(turn.screen.year))+' 작품 더 찾기</button>':'')+'</article>';
  }).join('');
  $('#ask-starters').hidden=historyAsk.turns.length>0;
  $('#history-ask-form button').disabled=Boolean(historyAsk.pending);
@@ -165,12 +167,13 @@ async function submitHistoryAsk(raw,{movie=false,summary=false}={}){
   const namedQuestion=!movie&&!/^(이|그)\s*(?:시대|시기|무렵|문화권)/.test(question);
   const matchedRecord=namedQuestion?(records.find(record=>question.includes(record.title))||
    records.find(record=>record.title.split(' ')[0].length>=2&&question.includes(record.title.split(' ')[0]))):null;
-  const subject=matchedRecord||context.subject||context.event;
+  const namedTopic=namedQuestion&&screenTopics.find(topic=>topic.test.test(question));
+  const subject=matchedRecord||(namedTopic?{title:namedTopic.term}:context.subject||context.event);
   const year=queryYear?parseYear(queryYear):matchedRecord?.year??context.year;
-  const media=rankContextMedia(year,subject);
-  Object.assign(turn,{label:'지도 작품 목록',media,mediaYear:year,records:[],sources:[],
+  const media=rankContextMedia(year,subject).slice(0,3);
+  Object.assign(turn,{label:'이 시대 영화·드라마',media,mediaYear:year,screen:{year,subject},records:[],sources:[],
    paragraphs:[yearText(year)+(subject?' · '+subject.title:'')+
-    (media.length?'에서 이어 볼 작품을 찾았어요. 작품별 실제 배경을 함께 적었어요.':'에 가까운 작품을 목록에서 찾지 못했어요. 시기나 지역을 넓혀 물어보세요.')]});
+    (media.length?'에 볼 만한 작품이에요. 더 찾으면 온라인 작품도 확인할 수 있어요.':'의 작품을 온라인에서 찾아볼 수 있어요.')]});
   renderAskConversation({scroll:true});
   return;
  }
@@ -242,6 +245,15 @@ document.addEventListener('click',event=>{
   const subject=historyDetail;
   showHistoryAsk(subject,{fresh:true});
   submitHistoryAsk(subject.title+'에 대해, 왜 중요했는지 알려줘.',{summary:true});
+ }
+ if(button?.hasAttribute('data-find-map-screen'))activeContextMedia=showContextMedia(null,true);
+ if(button?.dataset.warScreen){
+  const id=button.dataset.warScreen;
+  showContextMedia(null,false,{war:id,year:Number(button.dataset.warPreview),title:warCampaigns[id].name});
+ }
+ if(button?.dataset.askScreen!==undefined){
+  const screen=historyAsk.turns[Number(button.dataset.askScreen)]?.screen;
+  if(screen)activeContextMedia=showContextMedia(screen.subject,false,{year:screen.year});
  }
  if(button?.hasAttribute('data-detail-media'))activeContextMedia=showContextMedia(historyDetail,true);
  if(button?.hasAttribute('data-media-change-year')&&activeContextMedia){
