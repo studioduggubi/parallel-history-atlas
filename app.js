@@ -491,7 +491,7 @@ function showEvent(id,track){
  const ref=sources[event.source]||['참고 자료',event.source];
  showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+renderArtifact(artifactByEvent[id])+'<p>'+safe(event.detail)+'</p><div class="modal-actions">'+
   '<button type="button" data-go-event="'+event.id+'"'+(track?' data-record-track="'+track+'"':'')+'>이 연도로 이동</button>'+
-  (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+mediaEventButton(id)+sourceLink(ref)+'</div>');
+  (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button><button type="button" data-ask-event="'+event.id+'">이 기록 질문</button>'+mediaEventButton(id)+sourceLink(ref)+'</div>');
 }
 function showRegionStory(key){
  const track=regionById.get(key);
@@ -836,6 +836,7 @@ $('#open-chapters').onclick=showChapters;
 $('#open-trails').onclick=showTrails;
 $('#open-year-field').onclick=()=>showPanel('연도 직접 이동',yearForm(false,true),{autofocus:true});
 $('#open-search').onclick=showSearch;
+$('#open-history-ask').onclick=()=>showHistoryAsk();
 $('#open-saved').onclick=showSaved;
 $('#open-sources').onclick=showSources;
 $('#return-world').onclick=()=>returnWorld();
@@ -1006,3 +1007,5 @@ if(linkedJourney&&Object.hasOwn(mediaJourneys,linkedJourney)){
  // The map script finishes initializing after this deferred application script.
  window.addEventListener('DOMContentLoaded',()=>goMediaJourney(linkedJourney),{once:true});
 }else if(linkedMediaRegion)showPeriodMedia(linkedMediaRegion);
+
+if(atlasParams.get('ask')==='1')window.addEventListener('DOMContentLoaded',()=>showHistoryAsk(),{once:true});

@@ -550,3 +550,36 @@ body.touring .compare { top:154px; bottom:120px; }
  .brand { font-size:.87rem; }
  .header-tools button { padding-inline:3px; font-size:.76rem; }
 }
+
+.ice-tools #open-history-ask { color:#bae9d3; border:1px solid #5f9888; background:#203d41; }
+#dialog[open]:has(.history-ask) { display:flex; flex-direction:column; overflow:hidden; }
+#dialog:has(.history-ask) .dialog-head { flex:none; }
+#dialog-body:has(.history-ask),.history-ask { display:flex; flex-direction:column; min-height:0; }
+.history-ask { gap:10px; }
+.history-ask > :not(#ask-conversation) { flex:none; }
+#dialog-body .ask-location { font-size:.82rem; color:#45635d; margin:0; }
+#ask-conversation { display:grid; gap:8px; min-height:0; overflow:auto; overscroll-behavior:contain; padding-right:4px; }
+#ask-conversation:empty { display:none; }
+.ask-suggestions { display:flex; flex-wrap:wrap; gap:6px; }
+.ask-suggestions button { min-height:38px; text-align:left; font-size:.88rem; background:#edf4ee; }
+#dialog-body .ask-question {
+ justify-self:end; max-width:92%; margin:3px 0 0; padding:8px 11px; border-radius:12px 12px 3px 12px;
+ background:#244741; color:#fff; font-size:.92rem; white-space:pre-wrap; overflow-wrap:anywhere;
+}
+.ask-answer { border:1px solid #c2d4ca; border-radius:3px 12px 12px; background:#f0f5f0; padding:10px 12px; }
+.ask-answer small { color:#47675b; font-weight:750; }
+#dialog-body .ask-answer p { margin:6px 0 9px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.ask-records { display:grid; gap:4px; margin-top:9px; }
+.ask-records button { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:7px; min-height:40px; text-align:left; font-size:.88rem; background:#fff; }
+.ask-records time { font-size:.76rem; color:var(--rust); }
+.ask-records span { color:var(--teal); }
+.ask-sources { font-size:.84rem; }
+.ask-sources ul { margin:6px 0 0; padding-left:17px; overflow-wrap:anywhere; }
+.ask-form { display:flex; gap:6px; align-items:stretch; }
+.ask-form input { flex:1; width:0; min-height:46px; border:1px solid var(--line); border-radius:7px; padding:7px 10px; background:#fff; font-size:16px; }
+.ask-form button { background:#244741; color:white; min-width:62px; font-weight:750; }
+.ask-form button:disabled { opacity:.5; }
+#dialog-body .ask-mode,#dialog-body .ask-loading { color:#506b61; font-size:.8rem; margin:0; }
+@media(max-width:360px) {
+ .ice-tools #open-history-ask { padding-inline:4px; }
+}
