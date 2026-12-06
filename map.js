@@ -348,7 +348,6 @@ canvas.addEventListener('wheel',event=>{
  const pixels=event.deltaY*unit;
  zoom(Math.exp(-clamp(pixels,-250,250)*.0031),relativePoint(event));
 },{passive:false});
-canvas.addEventListener('dblclick',event=>zoom(event.shiftKey?1/1.65:1.65,relativePoint(event)));
 canvas.addEventListener('keydown',event=>{
  const directions={ArrowLeft:[48,0],ArrowRight:[-48,0],ArrowUp:[0,48],ArrowDown:[0,-48]};
  const direction=directions[event.key];

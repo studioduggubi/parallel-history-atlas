@@ -135,7 +135,8 @@ function northernSeriesGuide(topic){
   '<button type="button" class="ice-stop" data-north-topic="'+topic+'" data-north-year="'+year+'"><small>'+
   safe(dateText(byId.get(id)))+'</small><strong>'+safe(title)+'</strong><span>'+safe(description)+'</span></button>').join('');
  showPanel(guide.name,'<p>'+safe(guide.description)+'</p><div class="trail-link">'+steps+'</div><p>'+
-  guide.sources.map(key=>sourceLink(sources[key])).join(' · ')+'</p>'+northernGuideLinks());
+  guide.sources.map(key=>sourceLink(sources[key])).join(' · ')+'</p>'+northernGuideLinks()+
+  '<div class="modal-actions"><button type="button" data-korean-history>한국사 연표</button></div>');
 }
 function northernGuideLinks(topics=Object.keys(northernGuides)){
  return '<div class="modal-actions">'+topics.map(topic=>'<button type="button" data-north-guide="'+topic+'">'+northernGuides[topic].name+'</button>').join('')+'</div>';
@@ -242,7 +243,7 @@ function relatedTo(items,year){
  return items.filter(event=>Math.abs(event.year-year)<=span).sort((a,b)=>Math.abs(a.year-year)-Math.abs(b.year-year)||a.year-b.year);
 }
 function sideEvents(key){return key==='kr'?koreanEvents:worldEvents.get(key);}
-function recordSet(){
+function recordSet({worldwide=false}={}){
  if(activeWar())return warRows();
  const chapter=currentChapter();
  const current=byId.get(state.id);
@@ -255,7 +256,7 @@ function recordSet(){
    state.year>=-200&&state.year<=-109?byId.get(state.year<-130?'wiman':'goj-war'):
    isChapterYear?byId.get(chapter.korea):relatedTo(koreanEvents,state.year)[0]);
  const korea={event:korean,key:'kr',badge:'한'};
- const all=state.focus==='all'||state.region==='all';
+ const all=worldwide||state.focus==='all'||state.region==='all';
  const favorite=focusRegion();
  const items=all?events.filter(event=>event.region!=='kr'):
   [...new Set(favorite.tracks.flatMap(key=>worldEvents.get(key)))].filter(event=>{
@@ -286,7 +287,7 @@ function recordSet(){
   for(const key of keys.slice(0,3-world.length))world.push({key,badge:String(world.length+1)});
  }
  if(world.length===0)world.push({key:state.region,badge:'1'});
- const alongside=state.year>=-194&&state.year<=-109
+ const alongside=!worldwide&&state.year>=-194&&state.year<=-109
   ?byId.get(korean?.id==='buyeo-rise'?(state.year<-130?'wiman':'goj-war'):'buyeo-rise'):null;
  return alongside?[korea,{event:alongside,key:'kr',badge:alongside.id==='buyeo-rise'?'부':'고'},...world.slice(0,2)]:[korea,...world];
 }
@@ -300,6 +301,70 @@ function rowLabel(entry){
  return region+' · '+dateText(entry.event)+geographicNote;
 }
 const rowId=entry=>entry.event?.id||entry.key;
+// Each chapter opens a representative record or a more detailed ancient map.
+const koreanHistoryStops=[
+ ['kr-stone','선사 시대','구석기 한반도의 생활',-50000,-901],
+ ['gojoseon','고조선','요동과 한반도 서북부의 초기 국가',-900,-109],
+ ['goguryeo','삼국과 가야','고구려·백제·신라와 가야가 공존한 시대',-108,675],
+ ['balhae','남북국','신라와 발해, 두 질서의 공존',676,899],
+ ['three','후삼국과 고려','후삼국 통일과 고려의 성장',900,1391],
+ ['joseon','조선','한양에서 시작된 새 왕조',1392,1875],
+ ['ganghwa','개항과 대한제국','개항에서 대한제국까지',1876,1909],
+ ['march','일제강점기','식민 지배와 독립운동',1910,1944],
+ ['lib','광복과 분단','광복, 분단과 6·25 전쟁',1945,1960],
+ ['june','현대 한국','산업화와 민주화 이후',1961,endYear]
+];
+function showKoreanHistory(){
+ const stops=koreanHistoryStops.map(([id,label,summary,from,to])=>{
+  const year=northernGuides[id]?.year??byId.get(id).year;
+  const current=state.year>=from&&state.year<=to;
+  return '<button type="button" class="ice-stop" data-korean-stop="'+id+'" aria-current="'+current+'"><small>'+
+   safe(yearText(year))+'</small><strong>'+safe(label)+'</strong><span>'+safe(summary)+'</span></button>';
+ }).join('');
+ showPanel('한국사','<details><summary>고대 국가별 기록</summary>'+northernGuideLinks()+'</details>'+
+  '<div class="trail-link korean-chapters">'+stops+'</div><div class="modal-actions">'+
+  '<button type="button" data-region-story="kr">이 무렵 한반도 기록</button></div>');
+}
+function visitKoreanHistory(id){
+ if(!koreanHistoryStops.some(([key])=>key===id))return;
+ if(Object.hasOwn(northernGuides,id)){
+  visitNorthern(id,northernGuides[id].year);
+  return;
+ }
+ const event=byId.get(id);
+ if(dialog.open)dialog.close();
+ setPlaying(false);
+ warFocus=null;
+ mediaJourney=null;
+ Object.assign(state,{tour:null,returnTo:null,focus:'east',region:'all',icePlace:null,northernTopic:null});
+ timeMode='fine';
+ fineRange=fineWindow(event.year);
+ setRecordPanel(false);
+ selectYear(event.year,{event,locate:event.id});
+}
+function renderSameEra(){
+ const war=Boolean(activeWar());
+ $('#era-strip').classList.toggle('war-era',war);
+ $('#open-chapters').hidden=!war;
+ $('#choose-era').hidden=war;
+ const strip=$('#same-era');
+ strip.hidden=war;
+ if(war)return;
+ const records=recordSet({worldwide:true});
+ const summary=records.map(entry=>{
+  const {event,key}=entry;
+  const region=key==='kr'?'한반도':regionById.get(key).label;
+  const date=event?yearText(event.year):'이 무렵';
+  const title=rowTitle(entry);
+  const action=event?'data-event="'+event.id+'"':'data-region-story="'+key+'"';
+  const accessible=region+' · '+(event?dateText(event):date)+' · '+title;
+  return '<button type="button" class="same-era-record'+(key==='kr'?' same-era-korea':'')+'" '+action+' aria-label="'+safe(accessible)+'" title="'+safe(accessible)+'">'+
+   '<small>'+safe(region)+' · '+safe(date)+'</small><strong>'+safe(title)+'</strong></button>';
+ }).join('');
+ if(strip.dataset.summary===summary)return;
+ strip.dataset.summary=summary;
+ strip.innerHTML=summary;
+}
 function compareRow(entry){
  return '<button type="button" class="compare-row'+(entry.key==='kr'?' korea':'')+'" data-inline="'+rowId(entry)+'" aria-controls="inline-detail" aria-expanded="'+(state.detail===rowId(entry))+'">'+
   '<span class="marker" aria-hidden="true">'+safe(entry.badge)+'</span><span class="row-text"><span class="row-meta">'+safe(rowLabel(entry))+'</span><strong>'+safe(rowTitle(entry))+'</strong></span><span class="expand" aria-hidden="true">'+(state.detail===rowId(entry)?'−':'+')+'</span></button>';
@@ -322,14 +387,11 @@ function render({center=false,announce=true,locate=null}={}){
  document.body.classList.toggle('touring',Boolean(tour));
  const date=state.year===1453&&!tour?'1453년 무렵':yearText(state.year);
  $('#scene-date').textContent=tour?date+' · '+(tour.step+1)+' / '+tour.stops.length:date;
- $('#era-strip').hidden=Boolean(tour);
- $('#year-bar').hidden=Boolean(tour);
+ $('#timeline-dock').hidden=Boolean(tour);
  if(!tour)syncYearSlider(date);
  const ice=iceActive();
  $('.ice-tools').hidden=Boolean(tour);
  $('#ice-controls').hidden=!ice;
- $('#open-buyeo').hidden=ice;
- $('#open-northeast').hidden=ice;
  $('#northern-controls').hidden=!northernActive();
  $('#northern-view').textContent=northernViews[state.northernView];
  $('#northern-key').textContent={
@@ -354,7 +416,6 @@ function render({center=false,announce=true,locate=null}={}){
  }else{
   const records=recordSet();
   setEraButton('#prev',chapters[index-1],'이전 시대');
-  setEraButton('#open-chapters',chapter,'현재 시대 · 선택');
   setEraButton('#next',chapters[index+1],'다음 시대');
   $('#compare-cards').innerHTML='<div class="compare-cards">'+records.map(compareRow).join('')+'</div>';
   const ottomanHere=records.find(({event})=>ottomanStops.some(stop=>stop.id===event?.id));
@@ -367,9 +428,8 @@ function render({center=false,announce=true,locate=null}={}){
    (periodMedia.some(onScreenYear)?'<button type="button" data-period-media="now">이 시대의 영화·드라마</button>':'')+
    (state.playing?'<button type="button" data-stop-play>자동 넘기기 멈춤</button>':'');
   $('#map-label').textContent='한반도 · '+focusRegion().label;
+  renderSameEra();
   if(activeWar())renderWarRecordLinks();
-  if(state.year>=-900&&state.year<=-108)$('#compare-more').insertAdjacentHTML('afterbegin','<button type="button" data-gojoseon>고조선의 기록</button>');
-  if(state.year>=-194&&state.year<=538)$('#compare-more').insertAdjacentHTML('afterbegin','<button type="button" data-buyeo>부여의 기록</button>');
   if(state.detail)renderInline(state.detail);
  }
  if(announce)$('#announcement').textContent=date+' '+(stop?.name||chapter.name);
@@ -626,6 +686,17 @@ function interpolate(value,from,to){
  return a[to]+(b[to]-a[to])*(value-a[from])/(b[from]-a[from]);
 }
 const yearSlider=$('#year-slider');
+const timelineDock=$('#timeline-dock');
+const mapFooter=$('.map-bottom');
+const updateDockFootprint=()=>{
+ const height=timelineDock.getBoundingClientRect().height;
+ const footerHeight=mapFooter.getBoundingClientRect().height;
+ document.documentElement.style.setProperty('--timeline-height',height+'px');
+ document.documentElement.style.setProperty('--map-footer-height',footerHeight+'px');
+};
+const dockObserver=new ResizeObserver(updateDockFootprint);
+dockObserver.observe(timelineDock);
+dockObserver.observe(mapFooter);
 const time=[...document.querySelectorAll('[data-time-mode]')];
 let timeMode='fine';
 let fineRange=null;
@@ -648,8 +719,10 @@ function syncYearSlider(date){
  if(!sliderFrame)yearSlider.value=String(fine||glacial||war?state.year:Math.round(interpolate(state.year,0,1)*5));
  yearSlider.setAttribute('aria-valuetext',date);
  const yearButton=$('#open-year-field');
- yearButton.textContent=yearText(state.year);
- yearButton.title=yearText(state.year);
+ const fullYear=yearText(state.year);
+ yearButton.textContent=state.year<=-10000?'약 '+count.format(-state.year)+'년 전':fullYear;
+ yearButton.title=fullYear;
+ yearButton.setAttribute('aria-label',fullYear+' · 연도 직접 입력');
  $('#range-start').textContent=yearText(war?war.start:fine?start:startYear);
  const midpoint=Math.round((start+end)/2);
  $('#range-mid').textContent=fine?(midpoint===0?'기원전·서기':yearText(midpoint)):'전체 시간';
@@ -739,16 +812,10 @@ function visitYear(year){
  selectYear(year,{center:wasTour});
 }
 $('#open-regions').onclick=showRegions;
-$('#open-gojoseon').onclick=()=>northernSeriesGuide('gojoseon');
-$('#open-buyeo').onclick=()=>northernSeriesGuide('buyeo');
+$('#open-korean-history').onclick=showKoreanHistory;
+$('#choose-era').onclick=showChapters;
 $('#open-wars').onclick=()=>showWars(activeWar()?warFocus.id:null);
 $('#war-exit').onclick=()=>{warFocus=null;timeMode='fine';chooseRegion('all');};
-$('#open-northeast').onclick=()=>showPanel('고구려와 발해',
- '<div class="trail-link">'+['goguryeo','balhae'].map(topic=>{
-  const guide=northernGuides[topic];
-  return '<button type="button" class="ice-stop" data-north-topic="'+topic+'" data-north-year="'+guide.year+'"><strong>'+
-   guide.name+' 전성기</strong><span>'+safe(guide.description)+'</span></button>';
- }).join('')+'</div>'+northernGuideLinks(['goguryeo','balhae']));
 $('#northern-view').onclick=showNorthernViews;
 $('#open-ice').onclick=iceGuide;
 $('#open-period-media').onclick=()=>showPeriodMedia();
@@ -837,7 +904,8 @@ document.addEventListener('click',e=>{
  if(d.warTheater&&activeWar())visitWar(warFocus.id,state.year,d.warTheater);
  if(d.warFilms)showWarFilms(d.warFilms);
  if('gojoseon' in d)northernSeriesGuide('gojoseon');
- if('buyeo' in d)northernSeriesGuide('buyeo');
+ if('koreanHistory' in d)showKoreanHistory();
+ if(d.koreanStop)visitKoreanHistory(d.koreanStop);
  if(d.northGuide)northernSeriesGuide(d.northGuide);
  if(d.northYear)visitNorthern(d.northTopic,Number(d.northYear));
  if(d.northernSite)showNorthernSite(d.northernSite);
@@ -916,11 +984,17 @@ const atlasParams=new URLSearchParams(location.search);
 const linkedNorthernTopic=atlasParams.get('north');
 const linkedRegion=atlasParams.get('region');
 const linkedWar=atlasParams.get('war');
+const linkedKorea=atlasParams.get('korea');
 if(Object.hasOwn(warCampaigns,linkedWar)){
  const campaign=warCampaigns[linkedWar];
  const year=Number(atlasParams.get('year'));
  visitWar(linkedWar,year>=campaign.start&&year<=campaign.end&&Number.isInteger(year)?year:campaign.defaultYear,atlasParams.get('theater')||'europe');
 }else if(Object.hasOwn(northernGuides,linkedNorthernTopic))visitNorthern(linkedNorthernTopic,northernGuides[linkedNorthernTopic].year);
+else if(linkedKorea==='timeline'){
+ render({announce:false});
+ showKoreanHistory();
+}
+else if(koreanHistoryStops.some(([id])=>id===linkedKorea))visitKoreanHistory(linkedKorea);
 else if(Object.hasOwn(regionalExplore,linkedRegion)){
  state.year=regionalExplore[linkedRegion].year;
  chooseRegion(linkedRegion);
