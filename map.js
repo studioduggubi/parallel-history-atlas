@@ -162,10 +162,18 @@ function drawGojoseon(projection,front,polities){
 }
 function resizeMap() {
  const rect=canvas.getBoundingClientRect();
- const dpr=Math.min(2,window.devicePixelRatio||1);
  mapWidth=rect.width;mapHeight=rect.height;
- canvas.width=Math.round(mapWidth*dpr);canvas.height=Math.round(mapHeight*dpr);
- context.setTransform(dpr,0,0,dpr,0,0);scheduleMap();
+ if(!mapWidth||!mapHeight)return;
+ const dpr=Math.min(window.devicePixelRatio||1,3,Math.sqrt(5000000/(mapWidth*mapHeight)));
+ const width=Math.round(mapWidth*dpr),height=Math.round(mapHeight*dpr);
+ if(canvas.width!==width||canvas.height!==height){
+  canvas.width=width;canvas.height=height;
+ }
+ if(terrainCanvas.width!==width||terrainCanvas.height!==height){
+  terrainCanvas.width=width;terrainCanvas.height=height;
+ }
+ context.setTransform(width/mapWidth,0,0,height/mapHeight,0,0);
+ scheduleMap();
 }
 const clamp=(value,lower,upper)=>Math.max(lower,Math.min(upper,value));
 const wrapLongitude=lon=>((lon+180)%360+360)%360-180;
