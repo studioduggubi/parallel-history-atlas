@@ -110,7 +110,8 @@ function showTerritoryDetail(entry,{films=false,branches=false}={}){
   entry.name==='Later Zhou'&&state.year<0?'Eastern Zhou':entry.name;
  const coverage=territoryCoverage(entry,territoryState.era);
  historyDetail={polity:entry.name,title,year:state.year,detail,region,records,photo:profile?.photo,article,
-  history,artifact:history?.artifact,historyGuide:!history,period:coverage,wikidata:polityWikidataIds[territoryNameIds.get(entry.name)]};
+  history,artifact:history?.artifact,historyGuide:!history,period:coverage,snapshot:territoryState.era,
+  wikidata:polityWikidataIds[territoryNameIds.get(entry.name)]};
  closeTerritory();
  if(films){showContextMedia(historyDetail,true);return;}
  const label=Number.isInteger(territoryState.era)?' · '+territoryDate(territoryState.era)+' 경계 자료':'';

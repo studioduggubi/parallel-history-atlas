@@ -45,18 +45,20 @@ function branchFullMap(name,year){
  return '<a href="?'+safe(query.toString())+'">지도 상세 열기 ↗</a>';
 }
 
-function branchMapLink(item){
+function branchMapLink(item,{from,to}){
  const nameId=polityWikidataIds.indexOf(item);
  const ranges=polityCoverage[nameId];
  if(!ranges?.length)return '';
  const today=state.year;
- const years=ranges.map(([from,to])=>Math.max(from,Math.min(to,today)));
- const nearest=years.reduce((a,b)=>Math.abs(a-today)<=Math.abs(b-today)?a:b);
- // Snap to a covered map panel if the nearest year falls between snapshots.
- const snapshots=territoryYears.filter(year=>ranges.some(([from,to])=>year>=from&&year<=to));
+ const snapshots=territoryYears.filter(year=>matchesBranchPeriod({from,to},year)&&
+  ranges.some(([start,end])=>year>=start&&year<=end));
  if(!snapshots.length)return '';
- const year=snapshots.reduce((a,b)=>Math.abs(a-nearest)<=Math.abs(b-nearest)?a:b);
+ const year=snapshots.reduce((a,b)=>Math.abs(a-today)<=Math.abs(b-today)?a:b);
  return branchFullMap(territoryNames[nameId],year)+' ';
+}
+
+function matchesBranchPeriod({from,to},year){
+ return (!from||year>=from)&&(!to||year<=to);
 }
 
 function branchRecordLink(id){
@@ -107,14 +109,14 @@ function wikidataBranch(id){
     const ids=[...new Set([...before,...after])].slice(0,16);
     const dates=wikidataYears(claims);
     if(!ids.length)return {before:[],after:[],dates};
-    const labelsQuery=new URLSearchParams({action:'wbgetentities',ids:ids.join('|'),props:'labels',languages:'ko|en',format:'json',origin:'*'});
+    const labelsQuery=new URLSearchParams({action:'wbgetentities',ids:ids.join('|'),props:'labels|claims',languages:'ko|en',format:'json',origin:'*'});
     const labelsResponse=await fetch('https://www.wikidata.org/w/api.php?'+labelsQuery,{credentials:'omit',signal:AbortSignal.timeout(6500)});
     if(!labelsResponse.ok)throw new Error('Wikidata labels failed');
     const {entities}=await labelsResponse.json();
     const titles=items=>ids.filter(item=>items.includes(item)).flatMap(item=>{
      const labels=entities?.[item]?.labels;
      const name=labels?.ko?.value||labels?.en?.value;
-     return name?[[item,name]]:[];
+     return name?[[item,name,wikidataYears(entities?.[item]?.claims||{})]]:[];
     });
     return {before:titles(before),after:titles(after),dates};
    }).catch(error=>{branchKnowledge.delete(id);throw error;});
@@ -125,8 +127,8 @@ function wikidataBranch(id){
 }
 
 function bibliographyBranches(result,id){
- const section=(title,rows)=>rows.length?branchGroup(title,rows.map(([item,name])=>
-  branchRow(name,'','',branchMapLink(item)+sourceLink(['자료 보기 ↗','https://www.wikidata.org/wiki/'+item]))
+ const section=(title,rows)=>rows.length?branchGroup(title,rows.map(([item,name,dates])=>
+  branchRow(name,'','',branchMapLink(item,dates)+sourceLink(['자료 보기 ↗','https://www.wikidata.org/wiki/'+item]))
  )):'';
  const {from,to}=result.dates;
  const dates=[from&&'성립 '+yearText(from),to&&'종료 '+yearText(to)].filter(Boolean).join(' · ');
@@ -179,7 +181,8 @@ function showEntityBranches(subject){
   lookupWikipediaArticle(subject.article,'en').then(page=>page?.pageprops?.wikibase_item);
  item.then(async id=>{
   if(!slot.isConnected)return;
-  const result=/^Q[1-9]\d*$/.test(id)?await wikidataBranch(id):null;
+  const found=/^Q[1-9]\d*$/.test(id)?await wikidataBranch(id):null;
+  const result=found&&(!subject.polity||matchesBranchPeriod(found.dates,subject.snapshot??subject.year))?found:null;
   const hasRelations=result&&(result.before.length||result.after.length);
   const hasDates=result&&(result.dates.from||result.dates.to);
   if(slot.isConnected)slot.innerHTML=hasRelations||hasDates?bibliographyBranches(result,id)+(hasRelations?'':empty):empty;
