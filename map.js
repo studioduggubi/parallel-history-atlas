@@ -11,6 +11,11 @@ const dragThreshold=5;
 const pinchThreshold=9;
 let drag=null,touchGesture=null;
 const maxMapScale = 16;
+const terrainViews={
+ himalaya:[86.3,28.9,6.2],
+ gobi:[104,44.1,4],
+ sahara:[11.2,24.8,3]
+};
 let mapWidth=0,mapHeight=0,mapFrame=0,mapPoints=[],mapLines=[];
 let gojoseonMapPoints=[], culturePoints=[];
 let spinFrame=0,spinLast=0,screenProjection=null,expandedRecord=null;
@@ -21,7 +26,9 @@ function locationOf(eventId) {
 function scheduleMap(){if(!mapFrame)mapFrame=requestAnimationFrame(drawMap);}
 function mapProjection(){
  const flat=mapState.mode==='flat';
- const projection=flat?d3.geoNaturalEarth1():d3.geoOrthographic().clipAngle(90);
+ const lift=flat||!relief?.ready||iceActive()?0:terrainLift(mapState.scale);
+ const projection=flat?d3.geoNaturalEarth1():lift?terrainProjection(mapState.lon,mapState.lat,lift):d3.geoOrthographic().clipAngle(90);
+ projection.terrainLift=lift;
  const padding=mapWidth<690?25:54;
  if(flat){
   const [width,height]=flatSize;
@@ -46,7 +53,7 @@ function drawMap(){
  screenProjection=projection;
  const path=d3.geoPath(projection,context);
  const isRelief=!flat&&relief?.ready;
- if(isRelief)relief.paint(mapWidth,mapHeight,projection.scale(),mapState.lon,mapState.lat);
+ if(isRelief)relief.paint(mapWidth,mapHeight,projection.scale(),mapState.lon,mapState.lat,projection.terrainLift);
  terrainCanvas.hidden=!isRelief;
  context.clearRect(0,0,mapWidth,mapHeight);
  function draw(shape,fill,stroke,width=1){
@@ -70,7 +77,7 @@ function drawMap(){
  const war=activeWar();
  if(polities.length){
   for(const entry of polities){
-   context.globalAlpha=war?.80:regionalCloseup?.34:isRelief?.58:1;
+   context.globalAlpha=war?.80:regionalCloseup?.34:isRelief?.38:1;
    if(entry.occupied)context.setLineDash([4,3]);
    draw(entry.geometry,entry.color,entry.occupied?'#ffe3b2':isRelief?'#e4dcc0':'#283f3e',entry.occupied?1.45:.65);
    if(entry.occupied)context.setLineDash([]);
@@ -274,12 +281,13 @@ function anchorCamera(geo,point,scale){
   moveCamera(lon-relativeLon,centerLat);
   return;
  }
+ const radius=1+(relief?.ready&&!iceActive()?terrainLift(mapState.scale)*terrainHeight(lon*radians,phi):0);
  const cosPhi=Math.cos(phi);
- if(Math.abs(x)>=cosPhi)return;
- const relLon=Math.asin(x/cosPhi);
+ if(Math.abs(x)>=cosPhi*radius)return;
+ const relLon=Math.asin(x/(cosPhi*radius));
  const radial=Math.hypot(Math.sin(phi),cosPhi*Math.cos(relLon));
- if(Math.abs(y)>=radial)return;
- const centerLat=Math.atan2(Math.sin(phi),cosPhi*Math.cos(relLon))-Math.asin(y/radial);
+ if(Math.abs(y)>=radial*radius)return;
+ const centerLat=Math.atan2(Math.sin(phi),cosPhi*Math.cos(relLon))-Math.asin(y/(radial*radius));
  moveCamera(lon-relLon/radians,centerLat/radians);
 }
 function changeMap(from,to,factor=1){
@@ -616,5 +624,10 @@ window.addEventListener('atlas:update',e=>{
 if(!relief)$('[data-map-mode="globe"]').textContent='지구본';
 new ResizeObserver(resizeMap).observe(canvas);
 centerComparison();
+const terrainView=atlasParams.get('terrain');
+if(Object.hasOwn(terrainViews,terrainView)){
+ const [lon,lat,scale]=terrainViews[terrainView];
+ Object.assign(mapState,{lon,lat,scale});
+}
 refreshTerritories(true);
 resizeMap();
