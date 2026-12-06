@@ -57,4 +57,30 @@ const periodMediaPreviews={
  "tora-tora-tora":["https://disney.images.edge.bamgrid.com/ripcut-delivery/v2/variant/disney/fde0cc79-8d39-4aff-9836-22c1123d925f/compose?aspectRatio=1.78&format=webp&width=1200","https://www.disneyplus.com/en-nf/browse/entity-18045ed4-7a2a-40c5-8df4-3be2d935a147","공식 작품 소개 이미지"],
  "all-the-light":["https://occ-0-8124-993.1.nflxso.net/dnm/api/v6/6AYY37jfdO6hpXcMjf9Yu5cnmO0/AAAABf8ZFV8t4MmxlrZdGQ6hlLCJlf5JkVddrxEUD7EpPskX_w3TRNhsGqQslAN3QMZv-R3C7_fGyk63UV-_CBYY_uCP2HZqyeJTXAqo.jpg?r=1a6","https://www.netflix.com/kr/title/81083008","공식 작품 소개 이미지"],
  "viva-zapata":["https://is1-ssl.mzstatic.com/image/thumb/xBzFcDQdsvspzaRTmFeoRA/1200x675.jpg","https://tv.apple.com/us/movie/viva-zapata/umc.cmc.6wqtsl2wd3ml4p7umv79fuo53","공식 작품 소개 이미지"],
+ "face-reader":["https://www.kobis.or.kr/common/mast/movie/2013/10/thumb_x192/thn_b0bb996c5d1d4e7994f786bb41b0809d.jpg","https://www.koreanfilm.or.kr/eng/films/index/filmsView.jsp?movieCd=20126091","포스터·작품 이미지"],
+ "kings-warden":["https://www.kobis.or.kr/common/mast/movie/2026/02/thumb_x192/thn_8e9b8eacc36444089db6347518a40db3.jpg","https://www.koreanfilm.or.kr/eng/films/index/filmsView.jsp?movieCd=20242837","포스터·작품 이미지"],
+ "queen-dugu":["https://is1-ssl.mzstatic.com/image/thumb/vUxTugtlYbeObu4zNn775w/1200x675.jpg","https://tv.apple.com/us/show/queen-dugu/umc.cmc.q19ogjp9iknb1ammm0pp1c9h","공식 작품 이미지"],
+ "advisors-alliance":["https://is1-ssl.mzstatic.com/image/thumb/N9nWr5LGu98ojpXJq2k26g/1200x675.jpg","https://tv.apple.com/us/show/the-advisors-alliance/umc.cmc.6zyct33urm8keuz4j8h7ogrz5","공식 작품 이미지"],
+ "king-clown":["https://kobis.or.kr/common/mast/movie/2016/11/thumb_x192/thn_065edfbbb72549bdba7da206cb1f1675.png","https://www.koreanfilm.or.kr/eng/films/index/filmsView.jsp?movieCd=20050333","포스터 · 영화진흥위원회"],
+ "classic-three-kingdoms":["https://p3.img.cctvpic.com/photoAlbum/vms/standard/img/2024/2/7/VSETd4V4I5oNgsHXhf6vN00r240207.jpg","https://tv.cctv.com/2012/12/19/VIDA1355904363986430.shtml","공식 작품 이미지"],
+ "dynasty-origins":["https://www.koeitecmoamerica.com/dw_origins/assets/img/og2_us.jpg","https://www.koeitecmoamerica.com/dw_origins/us/","공식 게임 이미지"],
+ "sui-tang-romance":["https://is1-ssl.mzstatic.com/image/thumb/WtxPB97owO1ZKFvPuJOOMA/1200x675.jpg","https://tv.apple.com/kr/show/heroes-in-sui-and-tang-dynasties/umc.cmc.17pf6cj2ecaudxi3bggmop796?l=en","작품 소개 이미지"],
+ "yeon-gaesomun":["https://img2.sbs.co.kr/img/sbs_cms/PG/2017/08/11/PG95611423_w640_h360.JPG","https://programs.sbs.co.kr/drama/yeongaesomun/about/53771","SBS 작품 소개 이미지"],
+ "three-kingdoms":["https://is1-ssl.mzstatic.com/image/thumb/SvUZYY-40QceIAmQbA026g/1200x675.jpg","https://tv.apple.com/kr/show/three-kingdoms/umc.cmc.16wr4cs6vub37pd2jdzcnnz5d?l=en","작품 소개 이미지"],
+ "three-kingdoms-dragon":["https://is1-ssl.mzstatic.com/image/thumb/Video114/v4/84/7d/1e/847d1e08-c768-9a41-ae8d-253f40458004/pr_source.png/1200x675.jpg","https://tv.apple.com/kr/movie/three-kingdoms-resurrection-of-the-dragon/umc.cmc.7k9s6hlbtfo0zeybdg8m3c6j0?l=en","작품 소개 이미지"],
+ "advisors-rise":["https://m.ykimg.com/054203085DBB93AB0000014CE408FB1B","https://v.youku.com/v_show/id_XMzIwNDkzOTkyNA%3D%3D","YOUKU 작품 이미지"],
+ "goguryeo-ansi-film":["https://www.kobis.or.kr/common/mast/movie/2018/09/thumb_x192/thn_61ffdb0524e54f45a9fea8c896322c44.jpg","https://www.koreanfilm.or.kr/eng/films/index/filmsView.jsp?movieCd=20176122","포스터·작품 이미지"],
+ "legend-of-dugu":["https://is1-ssl.mzstatic.com/image/thumb/4D8h_bPdzjS_z6B_9xvWaw/1200x675.jpg","https://tv.apple.com/us/show/the-legend-of-dugu/umc.cmc.4j0wb56h3u6byuluipnednm9d","공식 작품 이미지"],
+ "three-kingdoms-secret":["https://is1-ssl.mzstatic.com/image/thumb/XkiP2-wCoEYNxra7RiYb-A/1200x675.jpg","https://tv.apple.com/kr/show/secret-of-the-three-kingdoms/umc.cmc.5aokw0a8etndy8bmm95525391?l=en","공식 작품 이미지"],
+};
+
+// Work-level corrections and selected source previews for online matches.
+const screenEditionDetails={
+ "Q491957":{"title":"광해, 왕이 된 남자","dates":[1608,1623,true],"setting":"17세기 초 · 광해군 때의 조선","source":"https://www.koreanfilm.or.kr/eng/films/index/filmsView.jsp?movieCd=20124079"},
+ "Q484547":{"title":"신기전","dates":[1448,1448,false],"setting":"1448년 무렵 · 세종 치세","source":"https://www.koreanfilm.or.kr/eng/films/index/filmsView.jsp?movieCd=20081001"},
+ "Q487368":{"title":"어우동","dates":[1470,1480,true],"setting":"15세기 후반 · 성종 치세","source":"https://www.koreafilm.or.kr/movie/PM_006611"},
+ "Q128802":{"title":"연산일기","dates":[1494,1506,true],"setting":"1494~1506년 · 연산군 치세","source":"https://www.koreafilm.or.kr/movie/PM_002679"},
+ "Q51743":{"title":"왕의 남자","dates":[1504,1506,true],"setting":"16세기 초 · 연산군 치세"},
+ "Q14795754":{"title":"관상","dates":[1453,1453,false],"setting":"1453년 · 계유정난"},
+ "Q150804":{"preview":["https://images.contentstack.io/v3/assets/blt223a4a92692ca457/blt2d3fda23fea2ecd3/68a37824b66770528cf5ceb0/3461_post_58adbb0293cb5.jpg?branch=production&width=1200","https://www.focusfeatures.com/article/legacy_the-pianist_thelma-adams_rewatch-right-now","작품 스틸 · Focus Features"]},
 };

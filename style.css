@@ -647,9 +647,24 @@ body.touring button.ask-launcher { bottom:128px; }
 .polity-references > a, .polity-references > span:not(:empty) { margin:2px 7px 2px 0; }
 .polity-references > span:empty { display:none; }
 
-.screen-online { margin-top: 16px; }
+.screen-online { margin-top: 16px; scroll-margin-top: 76px; }
 .screen-online:has(>h3) { padding-top: 12px; border-top: 1px solid var(--line); }
 .screen-online [data-screen-more] { margin-top: 8px; }
 .screen-more-local { margin-top: 8px; }
 .screen-more-local summary { cursor: pointer; padding-block: 8px; }
 .screen-online .context-works { margin-top: 8px; }
+
+.screen-card-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+.screen-card { flex-direction: row; align-items: flex-start; gap: 12px; }
+.screen-card-copy { min-width: 0; flex: 1; }
+.screen-card-copy h4 { margin: 5px 0; overflow-wrap: anywhere; }
+.screen-card .media-card-meta { align-items: flex-start; }
+.screen-card .media-links { margin-top: 7px; }
+.screen-artwork { flex: 0 0 clamp(80px, 26vw, 110px); min-width: 0; }
+.screen-artwork[hidden] { display: none; }
+.screen-artwork[aria-busy] { background: #e7ebe2; min-height: 110px; border-radius: 7px; }
+.screen-artwork .work-preview img { aspect-ratio: auto; max-height: 168px; }
+.screen-artwork .work-preview figcaption { overflow-wrap: anywhere; }
+.dialog-film-list .context-work .work-preview { flex-basis: clamp(92px, 31vw, 135px); }
+.dialog-film-list .context-work .work-preview img { aspect-ratio: auto; max-height: 190px; }
+.screen-card .media-card-meta > span { margin-left: 0; }

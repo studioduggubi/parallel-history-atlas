@@ -86,7 +86,7 @@ function territoryName(name,year=state.year){
 }
 const linkedPolity = atlasParams.get('polity');
 let openedLinkedPolity = false;
-function showTerritoryDetail(entry){
+function showTerritoryDetail(entry,{films=false}={}){
  const title=territoryName(entry.name);
  const profile=polityProfiles.find(item=>item.name===entry.name&&item.from<=state.year&&state.year<=item.to);
  const story=europeanPolity(entry,state.year)||ancientEuropeanPolities.find(item=>
@@ -102,6 +102,7 @@ function showTerritoryDetail(entry){
   entry.name==='Later Zhou'&&state.year<0?'Eastern Zhou':entry.name;
  historyDetail={polity:entry.name,title,year:state.year,detail,region,records,photo:profile?.photo,article};
  closeTerritory();
+ if(films){showContextMedia(historyDetail,true);return;}
  showPanel(title,'<p class="card-label">'+safe(yearText(state.year))+' · '+safe(territoryDate(territoryState.era))+' 경계 자료</p>'+
   detailPhotoMarkup({polity:entry.name,photo:profile?.photo,article,query:article+' history'})+
   (detail?'<p>'+safe(detail)+'</p>':'')+contextualActions()+
@@ -138,7 +139,7 @@ function applyTerritories(data, year) {
     moveCamera(...entry.center);
     mapState.scale=2.35;
    }
-   showTerritoryDetail(entry);
+   showTerritoryDetail(entry,{films:atlasParams.get('films')==='1'});
   }
  }
  indicateTerritories(territoryDate(year) + ' 경계 자료');

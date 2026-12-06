@@ -33,19 +33,18 @@ function mediaAge(event){
  const approximate=event.id==='shang-yang'||event.id==='confucius-lu';
  return yearText(event.year)+(approximate?'경':'');
 }
-function mediaPreview(work){
- const preview=periodMediaPreviews[work.id];
+function mediaPreview(work,preview=periodMediaPreviews[work.id]){
  if(!preview)return '';
- const [image,url,label]=preview;
+ const [image,url,label,licenseUrl,license]=preview;
  const alt=work.title+' · '+label;
  return '<figure class="work-preview"><a href="'+safe(url)+'" target="_blank" rel="noopener" aria-label="'+safe(alt)+'">'+
   '<img src="'+safe(image)+'" alt="'+safe(alt)+'" loading="lazy" decoding="async" referrerpolicy="strict-origin-when-cross-origin"></a>'+
-  '<figcaption>'+safe(label)+'</figcaption></figure>';
+  '<figcaption>'+safe(label)+(licenseUrl?' · '+sourceLink([license,licenseUrl]):'')+'</figcaption></figure>';
 }
 document.addEventListener('error',event=>{
  if(event.target instanceof HTMLImageElement){
   const preview=event.target.closest('.work-preview');
-  if(preview)preview.hidden=true;
+  if(preview&&!preview.closest('[data-screen-artwork]'))preview.hidden=true;
  }
 },true);
 function mediaCard(work){
@@ -231,6 +230,11 @@ function contextualMediaRegions(subject,year){
   europe:year<500?['mediterranean']:['europe'],all:[]})[state.focus]||
   groups[regionById.get(state.focus)?.areas[0]]||[];
 }
+const kingdomFeaturedWorks=new Map([
+ ['Cao Wei',new Set(['advisors-rise','advisors-alliance'])],
+ ['Shu Han',new Set(['three-kingdoms-dragon'])],
+ ['Eastern Wu',new Set(['red-cliff'])]
+]);
 function rankContextMedia(year,subject,options={}){
  const {topic,war,theater,wholeWar,exactPlace}=screenSearchContext(year,subject,options);
  const regions=contextualMediaRegions(subject,year);
@@ -250,7 +254,9 @@ function rankContextMedia(year,subject,options={}){
   const limit=topic?.near??(war?0:year<500?65:year<1900?45:18);
   if(!linked&&(!relevant||(!wholeWar&&!work.undated&&distance>limit)))return [];
   const reach=work.reach??(officialMediaReach.test(work.url)?4:2);
-  return [{work,years:distance,linked,wholeWar,score:(linked?400:wholeWar?250:work.undated?20:distance===0?220:170-Math.min(distance,145))+reach*4}];
+  const featured=kingdomFeaturedWorks.get(subject?.polity)?.has(work.id)?95:0;
+  const periodScore=linked?400:wholeWar?250:work.undated?20:distance===0?220:170-Math.min(distance,145);
+  return [{work,years:distance,linked,wholeWar,score:periodScore+reach*4+featured}];
  }).sort((a,b)=>b.score-a.score||a.years-b.years);
 }
 function renderContextMedia(items,year){
@@ -278,11 +284,11 @@ function showContextMedia(subject=null,useMapYear=false,options={}){
  const matches=rankContextMedia(year,subject,options);
  const label=options.wholeWar?(options.war==='2'?'1939~1945년':'1914~1918년'):yearText(year);
  const warBack=options.war?'<button type="button" data-war-open="'+safe(options.war)+'" data-war-preview="'+year+'">전쟁 연표</button>':'';
- showPanel(options.wholeWar?context.title+'의 영화와 드라마':'이 시대 영화·드라마',
-  '<p class="card-label">'+safe(label)+' · '+safe(context.title)+'</p>'+
+ showPanel(options.wholeWar?context.title+'의 영화와 드라마':context.topic?.groups.includes('kingdoms')?'삼국지 영화·드라마·게임':'이 시대 영화·드라마',
+  '<div class="dialog-film-list"><p class="card-label">'+safe(label)+' · '+safe(context.title)+'</p>'+
   '<div class="modal-actions">'+switchYear+warBack+'<button type="button" data-period-media="all">전체 작품</button>'+
   '<button type="button" data-jump-online>온라인 작품</button></div>'+
-  contextMediaMarkup(matches,year)+screenOnlineSlot());
+  contextMediaMarkup(matches,year)+screenOnlineSlot()+'</div>');
  beginScreenDiscovery($('#dialog-body [data-screen-online]'),context,matches.map(item=>item.work));
  return {subject,useMapYear};
 }

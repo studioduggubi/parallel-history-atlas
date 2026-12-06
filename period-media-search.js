@@ -3,6 +3,13 @@ const screenTopics=[
  {test:/고조선|단군|gojoseon|dangun/i,groups:['gojoseon-screen'],term:'Gojoseon',near:180},
  {test:/고구려|광개토|안시성|살수|goguryeo|gwanggaeto/i,groups:['goguryeo','goguryeo-screen'],term:'Goguryeo',
   categories:['Television series set in Goguryeo','Films set in Goguryeo'],near:105},
+ {test:/Sui Dynasty|Sui and Tang|수나라|수당|수 양제|수의 중국 통일|살수대첩|^수$/i,
+  groups:['sui-screen'],term:'the Sui dynasty',categories:['Television series set in the Sui dynasty'],
+  queries:['"Sui dynasty" hastemplate:"Infobox television"','"Sui dynasty" hastemplate:"Infobox film"'],near:28},
+ {test:/Cao Wei|Shu Han|Eastern Wu|Sun Wu|Three Kingdoms(?! of Korea)|조위|촉한|동오|오 \(삼국\)|중국 삼국|삼국지|위[·ㆍ ]?촉[·ㆍ ]?오|적벽|후한의 끝/i,
+  groups:['kingdoms'],term:'the Three Kingdoms',categories:['Television series set in the Three Kingdoms','Films set in the Three Kingdoms'],
+  queries:['incategory:"Works based on Romance of the Three Kingdoms"','"Romance of the Three Kingdoms" hastemplate:"Infobox television"'],near:85},
+ {test:/joseon|choson|조선 왕조|조선 전기|계유정난|청령포|^조선$/i,groups:['joseon-screen'],term:'Joseon',near:55,requireDate:true},
  {test:/삼국시대|백제|신라|황산벌|baekje|silla/i,groups:['silla-screen','goguryeo-screen'],term:'Three Kingdoms of Korea',near:75},
  {test:/마우리아|아소카|칼링가|maurya|ashoka/i,groups:['maurya-screen'],term:'Maurya Empire',
   categories:['Television series set in the Maurya Empire'],near:80},
@@ -66,6 +73,7 @@ function screenSearchQueries(context){
   queries.push(screenCategory('Films set in '+year),screenCategory('Television series set in '+year));
  }
  if(topic?.categories)queries.push(...topic.categories.map(screenCategory));
+ if(topic?.queries)queries.push(...topic.queries);
  if(war){
   const warName=war==='2'?'World War II':'World War I';
   const warTerm=topic?.warEvidence?topic.term:context.exactPlace||(theater&&war==='2'?screenTheaters[theater][1]:warName);
@@ -88,8 +96,8 @@ function screenSearchQueries(context){
  return {host:'en.wikipedia.org',queries:[...new Set(queries)].slice(0,4)};
 }
 const screenWikiProps={
- prop:'description|categories|pageviews|langlinks|extracts|pageprops',
- clshow:'!hidden',cllimit:'max',pvipdays:'30',lllang:'ko',exintro:'1',explaintext:'1',exlimit:'max',exchars:'600',ppprop:'disambiguation'
+ prop:'description|categories|pageviews|langlinks|extracts|pageprops|pageimages',
+ clshow:'!hidden',cllimit:'max',pvipdays:'30',lllang:'ko',exintro:'1',explaintext:'1',exlimit:'max',exchars:'600',ppprop:'disambiguation|wikibase_item',piprop:'name',pilicense:'free'
 };
 const stripWikiCategory=name=>name.replace(/^(?:Category|분류):/,'');
 const screenExactSetting=/^(?:(?:Films|Television series|Television shows|Works|Animated films) set in) (.+)$/i;
@@ -148,17 +156,19 @@ function screenWikiWork(page,context,host){
   // Multiple locations often mean the selected culture appears in a brief scene.
   if(setting.length>12&&!inSummary)return null;
  }
- const dated=screenDates(categories);
+ const item=page.pageprops?.wikibase_item;
+ const edition=screenEditionDetails[item];
+ const dated=edition?.dates?[edition.dates]:screenDates(categories);
  const reference=wholeWar?(war==='2'?[1939,1945]:[1914,1918]):[year,year];
  const distance=([from,to])=>Math.max(0,from-reference[1],reference[0]-to);
  const date=dated.sort((a,b)=>distance(a)-distance(b)||Number(a[2])-Number(b[2]))[0];
- if(!date&&(!topic||war&&!topic.warEvidence))return null;
+ if(!date&&(!topic||topic.requireDate||war&&!topic.warEvidence))return null;
  if(date&&distance(date)>(war&&!topic?.warEvidence?0:topic?.near??(year>=1900?18:45)))return null;
  const relation=date?(distance(date)>0?'가까운 시기':wholeWar?'전쟁과 관련':date[2]?'같은 시대':'같은 연도'):
   war?'같은 사건 · 배경 연도 미상':'같은 문화권 · 배경 연도 미상';
  const dateLabel=date&&(date[0]===date[1]?yearText(date[0]):yearText(date[0])+'~'+yearText(date[1]));
  const original=page.title.replace(/\s+\([^()]*(?:film|series|miniseries)[^()]*\)$/i,'');
- const korean=page.langlinks?.[0]?.title?.replace(/\s+\([^()]*(?:영화|드라마|년|애니메이션)[^()]*\)$/,'');
+ const korean=edition?.title||page.langlinks?.[0]?.title?.replace(/\s+\([^()]*(?:영화|드라마|년|애니메이션)[^()]*\)$/,'');
  const views=Object.values(page.pageviews||{}).reduce((total,count)=>total+(count||0),0);
  const alternate=categories.some(category=>/alternate histor|fantasy|판타지/i.test(category))||
   /science fiction|science-fiction|time travel|fantasy/i.test(page.description||'');
@@ -169,10 +179,10 @@ function screenWikiWork(page,context,host){
  const placeLabel=exactPlace?title:topic?title:war?theater?screenTheaters[theater][0]:war==='2'?'제2차 세계대전':'제1차 세계대전':title;
  const score=(date?distance(date)>0?100-Math.min(distance(date),95):date[2]?155:190:0)-
   (alternate?20:0)+(official?8:0)+Math.min(32,Math.log2(1+views)*2.2);
- return {title:korean||original,original,release:release[2]?release[1]+'–'+release[2]:release[1],type:documentary?'다큐멘터리':animation?'애니메이션':show?'드라마':'영화',
-  relation,setting:(dateLabel?dateLabel+' · ':'')+placeLabel,
-  note:alternate?'판타지·대체역사 요소가 있는 작품':'',score,views,date,
-  url:'https://'+host+'/wiki/'+encodeURIComponent(page.title.replaceAll(' ','_'))};
+ return {item,freeImage:page.pageimage,title:korean||original,original,release:release[2]?release[1]+'–'+release[2]:release[1],type:documentary?'다큐멘터리':animation?'애니메이션':show?'드라마':'영화',
+  relation,setting:edition?.setting||((dateLabel?dateLabel+' · ':'')+placeLabel),
+  note:edition?.note||(alternate?'판타지·대체역사 요소가 있는 작품':''),score,views,date,
+  url:edition?.source||'https://'+host+'/wiki/'+encodeURIComponent(page.title.replaceAll(' ','_'))};
 }
 
 async function discoverScreenWorks(context,offset=0){
@@ -243,13 +253,13 @@ async function lookupAIScreenWorks(context){
 }
 
 function screenOnlineCards(works){
- return '<div class="context-works">'+works.map(work=>
-  '<article class="media-card context-work"><div class="media-card-meta">'+safe(work.relation+' · '+work.type)+
-  (work.ai?'<span>Gemini 제안</span>':'')+'</div>'+
+ return '<div class="context-works screen-card-list">'+works.map(work=>
+  '<article class="media-card context-work screen-card">'+screenArtworkBox()+'<div class="screen-card-copy">'+
+  '<div class="media-card-meta">'+safe(work.relation+' · '+work.type)+(work.ai?'<span>Gemini 제안</span>':'')+'</div>'+
   '<h4>'+safe(work.title)+' <small>'+safe(work.release)+'</small></h4>'+
   '<p class="media-setting">'+safe(work.setting)+'</p>'+
   (work.note?'<p>'+safe(work.note)+'</p>':'')+
-  '<div class="media-links">'+sourceLink(['작품 및 배경 출처',work.url])+'</div></article>'
+  '<div class="media-links">'+sourceLink(['작품 및 배경 출처',work.url])+'</div></div></article>'
  ).join('')+'</div>';
 }
 function screenOnlineSlot(){
@@ -279,9 +289,12 @@ function beginScreenDiscovery(slot,context,localWorks){
   const loading=(busy||aiStatus==='loading')?'<p class="media-empty" role="status">'+(busy?'작품 자료를 찾는 중…':'Gemini가 추가 작품을 찾는 중…')+'</p>':'';
   const empty=!(busy||aiStatus==='loading'||works.length)?'<p class="media-empty">'+
    (onlineError?'온라인 작품 검색에 연결하지 못했어요.':aiStatus==='limit'?'Gemini 한도에 도달했어요. 온라인 자료에서 새로운 작품을 찾지 못했어요.':'이 시대와 장소가 맞는 추가 작품을 찾지 못했어요.')+'</p>':'';
-  slot.innerHTML=(works.length?'<h3>온라인에서 찾은 작품</h3>'+screenOnlineCards(works.slice(0,visible)):'')+
+  const shown=works.slice(0,visible);
+  observeScreenArtwork(slot);
+  slot.innerHTML=(works.length?'<h3>온라인에서 찾은 작품</h3>'+screenOnlineCards(shown):'')+
    loading+empty+((onlineError||more||works.length>visible)&&!busy?
    '<button type="button" data-screen-more>'+(onlineError?'다시 검색':'작품 더 찾기')+'</button>':'');
+  observeScreenArtwork(slot,shown);
  };
  const find=async()=>{
   busy=true;

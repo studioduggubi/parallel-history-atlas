@@ -1,6 +1,7 @@
 // The small editorial catalogue provides immediate results and map anchors.
 // Online discovery looks up works separately when a historical context is opened.
 Object.assign(mediaGroups,{
+ 'sui-screen':['china','수나라와 수당 교체기'],
  'gojoseon-screen':['korea','고조선과 건국 전승'],
  'goguryeo-screen':['korea','고구려와 삼국'],
  'aztec-screen':['north','아스테카와 멕시코 정복기'],
@@ -12,19 +13,59 @@ Object.assign(mediaGroups,{
 });
 
 const extraScreenEvents=[
+ ['gyeyujeongnan1453',1453,'kr','계유정난','수양대군이 김종서 등 단종의 보좌 세력을 제거하고 정권을 장악했습니다.','https://encykorea.aks.ac.kr/Article/E0003220',[126.98,37.57],'state'],
+ ['cheongnyeongpo1457',1457,'kr','단종의 청령포 유배','왕위를 잃은 단종이 노산군으로 강등되어 영월 청령포에 유배됐습니다.','https://encykorea.aks.ac.kr/Article/E0056404',[128.446,37.174],'state'],
+ ['wuzhang234',234,'ea','오장원의 제갈량과 사마의','촉한의 제갈량이 오장원에 주둔해 위군의 사마의와 대치했습니다. 제갈량이 진중에서 숨진 뒤 촉군은 철수했습니다.','https://www.baoji.gov.cn/col26/col95/201506/t20150629_10328.html',[107.615,34.286]],
+ ['sui-tang618',618,'ea','수에서 당으로','수 말 반란이 이어지는 가운데 이연이 장안에서 당을 세웠습니다.','https://www.metmuseum.org/essays/tang-dynasty-618-906',[108.95,34.26],'state'],
  ['tenochtitlan1521',1521,'am','테노치티틀란 함락','1521년 스페인군과 동맹을 맺은 원주민 세력이 테노치티틀란을 포위하고 점령했습니다.','https://www.metmuseum.org/essays/tenochtitlan',[ -99.13,19.43]],
  ['cajamarca1532',1532,'and','카하마르카의 아타우알파','피사로 일행이 카하마르카에서 잉카의 군주 아타우알파를 붙잡았습니다.','https://americanindian.si.edu/inkaroad/invasion/colonial-road.html',[-78.51,-7.16]],
  ['goguryeo-ansi',645,'kr','당의 고구려 원정과 안시성','당 태종의 원정군이 안시성을 포위했으나 점령하지 못하고 물러났습니다. 지도는 안시성의 위치로 거론되는 랴오닝성 하이청 일대를 보여 줍니다.','https://encykorea.aks.ac.kr/Article/E0034848',[122.75,40.85]],
  ['saint-malo1944',1944,'eu','프랑스 생말로 전투','1944년 8월 연합군이 독일군이 지키던 생말로를 포위하고 점령했습니다.','https://www.netflix.com/tudum/articles/all-the-light-we-cannot-see-saint-malo',[ -2.03,48.65]],
  ['hwangsan660',660,'kr','황산벌 전투','계백이 이끄는 백제군이 황산벌에서 김유신이 이끄는 신라군과 맞붙었습니다.','https://koreanfilm.or.kr/eng/news/ko_pick.jsp?blbdComCd=601029&mode=VIEW&seq=34',[127.2,36.21]]
 ];
-for(const [id,year,region,title,detail,source,geo] of extraScreenEvents){
- events.push({id,year,region,title,topic:'war',detail,date:null,source});
+for(const [id,year,region,title,detail,source,geo,topic='war'] of extraScreenEvents){
+ events.push({id,year,region,title,topic,detail,date:null,source});
  places[id]=geo;
 }
 events.sort((a,b)=>a.year-b.year);
 
 const discoveryWorks=[
+ ['face-reader','joseon-screen','관상','The Face Reader','2013','영화','계유정난을 배경으로 한 창작',1453,1453,'gyeyujeongnan1453','1453년 · 계유정난',
+  '수양대군이 권력을 잡는 과정을 가상의 관상가 내경의 눈으로 그립니다.',
+  'https://www.koreanfilm.or.kr/eng/films/index/filmsView.jsp?movieCd=20126091',4],
+ ['kings-warden','joseon-screen','왕과 사는 남자',"The King's Warden",'2026','영화','단종의 유배를 바탕으로 한 극화',1457,1457,'cheongnyeongpo1457','1457년 · 영월 청령포',
+  '유배된 어린 임금 단종과 마을 촌장의 이야기를 그립니다.',
+  'https://www.koreanfilm.or.kr/eng/films/index/filmsView.jsp?movieCd=20242837',4],
+ ['queen-dugu','sui-screen','독고황후','独孤皇后','2019','드라마','건국 부부의 일대기를 극화',581,602,'sui','6세기 말 · 양견과 독고가라',
+  '수 문제 양견과 독고가라가 북주 말의 권력 다툼을 거쳐 수를 세우는 이야기입니다. 두 사람의 관계와 궁중 사건은 각색됐습니다.',
+  'https://tv.apple.com/us/show/queen-dugu/umc.cmc.q19ogjp9iknb1ammm0pp1c9h',4],
+ ['legend-of-dugu','sui-screen','독고천하','独孤天下','2018','드라마','북주 말의 가문과 궁중을 소재로 한 각색',557,581,'sui','6세기 후반 · 북주 궁정에서 수 창업까지',
+  '독고씨 세 자매의 이야기를 통해 양견과 독고가라가 수를 세우기 전의 권력 관계를 그립니다.',
+  'https://tv.apple.com/us/show/the-legend-of-dugu/umc.cmc.4j0wb56h3u6byuluipnednm9d',4],
+ ['sui-tang-romance','sui-screen','수당연의','隋唐演义','2013','드라마','수당 교체 설화와 소설을 재구성',589,626,'sui-tang618','589~626년 · 수의 통일부터 당 초까지',
+  '진경·정교금·이세민을 중심으로 수 말의 반란과 당의 건국, 현무문의 변까지 펼칩니다.',
+  'https://www.iq.com/play/%E9%9A%8B%E5%94%90%E6%BC%94%E4%B9%89-%E7%89%87%E8%8A%B1-%E6%AD%A3%E7%BB%9F%E5%8E%86%E5%8F%B2%E5%89%A7%E9%80%86%E8%A2%AD-2013-19rrjyj5sw?lang=en_us',4],
+ ['yeon-gaesomun','sui-screen','연개소문','淵蓋蘇文','2006–2007','드라마','고구려와 수·당의 대립을 극화',612,666,'salsu','7세기 전반 · 살수대첩과 고구려·당의 전쟁',
+  '고구려의 연개소문 일대기입니다. 극 초반에 수의 고구려 원정과 살수대첩이 등장합니다.',
+  'https://programs.sbs.co.kr/drama/yeongaesomun/about/53771',3],
+ ['classic-three-kingdoms','kingdoms','삼국연의','三国演义','1994','드라마','《삼국지연의》 각색',184,280,'han-falls','2세기 말~3세기 · 후한 말과 위·촉·오',
+  'CCTV의 84부작입니다. 도원결의와 적벽대전부터 위·촉·오의 대립과 진의 통일까지 이어집니다.',
+  'https://tv.cctv.com/2012/12/19/VIDA1355904363986430.shtml',4],
+ ['advisors-alliance','kingdoms','사마의: 미완의 책사','大军师司马懿之军师联盟','2017','드라마','실존 인물과 조위 궁정의 극화',200,226,'han-falls','3세기 초 · 조조·조비와 사마의',
+  '사마의가 조조의 진영에 들어가 조비의 권력 승계를 돕는 과정을 그립니다.',
+  'https://tv.apple.com/us/show/the-advisors-alliance/umc.cmc.6zyct33urm8keuz4j8h7ogrz5',4],
+ ['advisors-rise','kingdoms','사마의: 최후의 승자','虎啸龙吟','2017–2018','드라마','조위와 촉한 사이의 전쟁과 궁정 정치를 극화',226,251,'wuzhang234','3세기 중반 · 오장원 대치와 사마의의 권력 장악',
+  '사마의의 후반기를 다룬 후속편입니다. 촉한 제갈량의 북벌과 사마의가 조위에서 권력을 잡는 과정이 이어집니다.',
+  'https://v.youku.com/v_show/id_XMzIwNDkzOTkyNA%3D%3D',4],
+ ['three-kingdoms-dragon','kingdoms','삼국지: 용의 부활','Three Kingdoms: Resurrection of the Dragon','2008','영화','조운의 일대기를 모티프로 삼은 창작',200,230,'han-falls','3세기 초 · 촉한의 조운',
+  '유덕화가 유비 휘하의 장수 조운을 연기합니다. 노년의 마지막 전투는 영화가 그린 창작입니다.',
+  'https://tv.apple.com/kr/movie/three-kingdoms-resurrection-of-the-dragon/umc.cmc.7k9s6hlbtfo0zeybdg8m3c6j0?l=en',4],
+ ['three-kingdoms-secret','kingdoms','삼국기밀: 한헌제전','三国机密之潜龙在渊','2018','드라마','후한 말 권력 싸움을 배경으로 한 가상 역사',200,220,'han-falls','3세기 초 · 후한 말과 조조의 세력',
+  '한 헌제에게 쌍둥이 형제가 있었다는 창작 설정으로 조조와 한 왕실의 갈등을 풀어낸 작품입니다.',
+  'https://www.viki.com/tv/35857c-secret-of-the-three-kingdoms',3],
+ ['dynasty-origins','kingdoms','진·삼국무쌍: ORIGINS','DYNASTY WARRIORS: ORIGINS','2025','게임','《삼국지연의》와 창작 주인공',184,208,'red-cliffs','184~208년 · 황건의 난부터 적벽대전까지',
+  '이름 없는 주인공의 시점으로 후한 말 군웅과 전장을 체험하는 코에이 테크모의 게임입니다.',
+  'https://www.koeitecmoamerica.com/dw_origins/us/',3],
  ['kbs-gojoseon','gojoseon-screen','한국사기: 국가의 탄생 – 고조선','','2017','다큐멘터리','고조선과 단군 전승을 다룬 해설',null,null,'goj','고조선 · 단군 전승과 초기 국가',
   '단군 건국 전승과 고조선의 성립을 함께 살펴보는 KBS 역사 다큐멘터리입니다.',
   'https://vod.kbs.co.kr/index.html?broadcast_complete_yn=Y&contents_id=K01_PS-2016148157-01-000_SC00&program_code=T2016-0109&program_id=PS-2016148157-01-000&section_code=05&sname=vod&source=smr&stype=vod',3],
