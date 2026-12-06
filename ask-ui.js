@@ -81,7 +81,7 @@ function showHistoryAsk(subject=null,{fresh=false}={}){
   '<form class="ask-form" id="history-ask-form"><label class="sr" for="history-question">역사 질문</label>'+
   '<input id="history-question" required maxlength="280" autocomplete="off" enterkeyhint="send" placeholder="궁금한 점을 물어보세요">'+
   '<button type="submit">보내기</button></form>'+
-  '<p class="ask-mode">'+(historyAskEndpoint?'Gemini · 질문과 관련 지도 기록이 Google로 전송됩니다. 개인정보는 입력하지 마세요.':'지도 자료 답변 · Gemini 연동 준비 중')+'</p></div>');
+  '<p class="ask-mode">'+(historyAskEndpoint?'AI 답변을 위해 질문과 관련 지도 기록이 서버로 전송됩니다. 개인정보는 입력하지 마세요.':'지도 자료 답변 · AI 연동 준비 중')+'</p></div>');
  renderAskConversation();
 }
 function askRecordButtons(records){
@@ -117,11 +117,11 @@ function renderAskConversation({scroll=false}={}){
   if(latest)container.scrollTop=latest.offsetTop-container.offsetTop;
  }
 }
-const historyAskLimitNotice='Gemini 사용 한도에 도달했어요. 잠깐 뒤에 다시 시도해 보세요. 계속 뜨면 하루 한도가 찼을 수 있어요.';
+const historyAskLimitNotice='AI 사용 한도에 도달했어요. 잠깐 뒤에 다시 시도해 보세요. 계속 뜨면 하루 한도가 찼을 수 있어요.';
 function askLocalResult(brief,records,error){
  if(brief)return {label:'지도 자료 답변',paragraphs:brief.answer,records,sources:brief.sources};
  const lead=error==='limit'?historyAskLimitNotice:
-  error?'Gemini 답변에 연결하지 못했어요. 지도에서 확인할 수 있는 기록을 보여드릴게요.':
+  error?'AI 답변에 연결하지 못했어요. 지도에서 확인할 수 있는 기록을 보여드릴게요.':
    '지도에서 이 질문과 가까운 기록을 찾았어요.';
  const notes=records.slice(0,2).map(event=>event.title+' · '+event.detail);
  return {
@@ -130,12 +130,12 @@ function askLocalResult(brief,records,error){
   records,sources:askReferences(records)
  };
 }
-async function askGemini(question,context,records,signal,turns){
+async function askHistoryAI(question,context,records,signal,turns){
  const response=await fetch(historyAskEndpoint,{
   method:'POST',headers:{'Content-Type':historyAskUsesAppsScript?'text/plain;charset=UTF-8':'application/json'},
   credentials:'omit',signal,
   body:JSON.stringify({
-   question,
+   kind:'history',question,
    context:{year:context.year,region:context.region,scene:context.scene},
    records:records.map(event=>({id:event.id,year:event.year,title:event.title,detail:event.detail.slice(0,500)})),
    history:turns.filter(turn=>!turn.loading&&turn.paragraphs).slice(-3).map(turn=>({
@@ -149,7 +149,8 @@ async function askGemini(question,context,records,signal,turns){
  if(result.error==='limit')throw new Error('limit');
  if(typeof result.answer!=='string'||!result.answer.trim())throw new Error('History answer empty');
  const cited=Array.isArray(result.recordIds)?records.filter(event=>result.recordIds.includes(event.id)):[];
- return {label:'Gemini 답변',paragraphs:result.answer.trim().split(/\n\s*\n/),records:cited,sources:askReferences(cited)};
+ const label=result.provider==='groq'?'Groq 답변':'Gemini 답변';
+ return {label,paragraphs:result.answer.trim().split(/\n\s*\n/),records:cited,sources:askReferences(cited)};
 }
 async function submitHistoryAsk(raw,{movie=false,summary=false}={}){
  const question=raw.trim().slice(0,280);
@@ -196,7 +197,7 @@ async function submitHistoryAsk(raw,{movie=false,summary=false}={}){
  renderAskConversation({scroll:true});
  const timer=setTimeout(()=>controller.abort(),20000);
  try{
-  const answer=await askGemini(question,context,records,controller.signal,historyAsk.turns);
+  const answer=await askHistoryAI(question,context,records,controller.signal,historyAsk.turns);
   Object.assign(turn,answer);
   if(summaryKey)historySummaries.set(summaryKey,answer);
  }catch(error){
