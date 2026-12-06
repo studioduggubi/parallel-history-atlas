@@ -34,87 +34,141 @@ const polityDetailPhotos={
 const commonsPhotos=new Map();
 const articlePhotos=new Map();
 const commonsSearch=query=>'https://commons.wikimedia.org/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(query);
-function detailPhotoMarkup({record,artifact,query,polity}){
+const wikipediaArticles=new Map();
+function detailPhotoMarkup({record,artifact,query,polity,photo,article}){
  const local=renderArtifact(artifact||artifactByEvent[record?.id]||artifactByPolity[polity]);
  if(local)return local;
  const photoId=record?.id||polityPhotoRecords[polity];
- const hint=detailPhotos[photoId]||polityDetailPhotos[polity];
- const lookup=polity||record?.title;
+ const hint=photo||detailPhotos[photoId]||polityDetailPhotos[polity];
+ const lookup=article||polity||record?.title;
  if(!lookup)return '';
- const data=hint?' data-detail-photo="'+safe(hint[0])+'" data-photo-caption="'+safe(hint[1])+'"':
-  ' data-photo-article="'+safe(lookup)+'" data-photo-language="'+(polity?'en':'ko')+'"';
- return '<div class="detail-photo"'+data+' data-photo-search="'+safe(commonsSearch(query||lookup))+'">'+
+ const data=hint?' data-detail-photo="'+safe(hint[0])+'" data-photo-caption="'+safe(hint[1])+'"':'';
+ return '<div class="detail-photo"'+data+' data-photo-article="'+safe(lookup)+'" data-photo-language="'+(polity?'en':'ko')+
+  '" data-photo-search="'+safe(commonsSearch(query||lookup))+'">'+
   '<p class="photo-status" aria-live="polite">사진을 불러오는 중…</p></div>';
 }
-async function fetchCommonsPhoto(title){
+async function queryWikimedia(host,params){
+ const url='https://'+host+'/w/api.php?'+new URLSearchParams({
+  action:'query',format:'json',formatversion:'2',origin:'*',...params
+ });
+ const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(7000)});
+ if(!response.ok)throw new Error('Wikimedia request failed');
+ return (await response.json()).query?.pages||[];
+}
+function readCommonsPhoto(info){
+ if(!info?.descriptionurl||!(info.thumburl||info.url))return null;
+ const thumb=new URL(info.thumburl||info.url);
+ const original=new URL(info.descriptionurl);
+ const meta=info.extmetadata||{};
+ const license=meta.LicenseShortName?.value;
+ if(!['https://upload.wikimedia.org','https://thumb.wikimedia.org'].includes(thumb.origin)||
+  original.origin!=='https://commons.wikimedia.org'||
+  !/^(?:CC BY(?:-SA)? [\d.]+|CC0(?: 1.0)?|Public domain|Public Domain Mark)$/i.test(license))return null;
+ const credit=document.createElement('template');
+ credit.innerHTML=meta.Artist?.value||'';
+ const artist=credit.content.textContent.trim().replace(/\s+/g,' ').slice(0,180);
+ if(/^CC BY/i.test(license)&&!artist)return null;
+ const licenseUrl=meta.LicenseUrl?.value?.replace(/^http:/,'https:')||'';
+ for(const field of ['utm_source','utm_campaign','utm_content'])thumb.searchParams.delete(field);
+ return {thumb:thumb.href,original:original.href,artist,license,
+  licenseUrl:licenseUrl.startsWith('https://creativecommons.org/')?licenseUrl:''};
+}
+async function commonsArticlePhotos(titles){
+ const pages=await queryWikimedia('commons.wikimedia.org',{
+  titles:titles.map(title=>'File:'+title).join('|'),prop:'imageinfo',iiprop:'url|extmetadata',
+  iiurlwidth:'640',iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl'
+ });
+ const photos=new Map(pages.map(page=>[page.title.slice(5),readCommonsPhoto(page.imageinfo?.[0])]));
+ return titles.map(title=>photos.get(title.replaceAll('_',' '))).filter(Boolean);
+}
+function fetchCommonsPhoto(title){
  if(!commonsPhotos.has(title)){
-  const request=(async()=>{
-   const params=new URLSearchParams({
-    action:'query',format:'json',formatversion:'2',origin:'*',titles:'File:'+title,prop:'imageinfo',
-    iiprop:'url|extmetadata',iiurlwidth:'640',
-    iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl|UsageTerms'
-   });
-   const response=await fetch('https://commons.wikimedia.org/w/api.php?'+params,{
-    credentials:'omit',signal:AbortSignal.timeout(9000)
-   });
-   if(!response.ok)throw new Error('Photo metadata unavailable');
-   const info=(await response.json()).query?.pages?.[0]?.imageinfo?.[0];
-   const thumb=new URL(info?.thumburl||info?.url);
-   const original=new URL(info.descriptionurl);
-   const meta=info.extmetadata||{};
-   const license=meta.LicenseShortName?.value;
-   if(!['https://upload.wikimedia.org','https://thumb.wikimedia.org'].includes(thumb.origin)||
-    original.origin!=='https://commons.wikimedia.org'||
-    !/^(?:CC BY(?:-SA)? [\d.]+|CC0(?: 1.0)?|Public domain)$/i.test(license))throw new Error('Photo metadata incomplete');
-   const credit=document.createElement('template');
-   credit.innerHTML=meta.Artist?.value||'';
-   const artist=credit.content.textContent.trim().replace(/\s+/g,' ').slice(0,180);
-   if(/^CC BY/i.test(license)&&!artist)throw new Error('Photo credit unavailable');
-   const licenseUrl=meta.LicenseUrl?.value?.replace(/^http:/,'https:')||'';
-   for(const field of ['utm_source','utm_campaign','utm_content'])thumb.searchParams.delete(field);
-   return {thumb:thumb.href,original:original.href,artist,license,
-    licenseUrl:licenseUrl.startsWith('https://creativecommons.org/')?licenseUrl:''};
-  })().catch(error=>{commonsPhotos.delete(title);throw error;});
-  commonsPhotos.set(title,request);
+  commonsPhotos.set(title,commonsArticlePhotos([title]).then(([photo])=>photo).catch(error=>{
+   commonsPhotos.delete(title);
+   throw error;
+  }));
  }
  return commonsPhotos.get(title);
 }
-async function findArticlePhoto(title,language){
+function lookupWikipediaArticle(title,language){
+ const key=language+':'+title;
+ if(!wikipediaArticles.has(key)){
+  const host=language==='en'?'en.wikipedia.org':'ko.wikipedia.org';
+  const request=queryWikimedia(host,{titles:title,prop:'pageimages|pageprops|images|langlinks',
+   piprop:'name',pilicense:'free',ppprop:'disambiguation',imlimit:'30',lllang:'ko',redirects:'1'
+  }).then(([page])=>page&&!page.missing&&page.pageprops?.disambiguation===undefined?page:null).catch(error=>{
+   wikipediaArticles.delete(key);
+   throw error;
+  });
+  wikipediaArticles.set(key,request);
+ }
+ return wikipediaArticles.get(key);
+}
+function relevantPhotoFile(name){
+ return name&&/\.(jpe?g|png|webp)$/i.test(name)&&
+  !/\b(flag|arms|emblem|map|territory|logo|icon|symbol|locator|flagicon|sigil|commons)\b/i.test(name.replaceAll('_',' '));
+}
+async function searchCommonsPhotos(title){
+ if(!/^[\p{L}\p{N} .’'(),–-]{5,100}$/u.test(title))return [];
+ const pages=await queryWikimedia('commons.wikimedia.org',{
+  generator:'search',gsrnamespace:'6',gsrlimit:'8',gsrsearch:'intitle:"'+title+'" filetype:bitmap',
+  prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'640',iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl'
+ });
+ const term=title.toLowerCase();
+ return pages.sort((a,b)=>a.index-b.index).filter(page=>{
+  const name=page.title.slice(5).replaceAll('_',' ');
+  return name.toLowerCase().includes(term)&&relevantPhotoFile(name);
+ }).map(page=>readCommonsPhoto(page.imageinfo?.[0])).filter(Boolean);
+}
+function findArticlePhoto(title,language){
  const key=language+':'+title;
  if(!articlePhotos.has(key)){
-  const load=(async()=>{
-   const params=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',titles:title,
-    prop:'pageimages|pageprops',piprop:'name',pilicense:'free',ppprop:'disambiguation',redirects:'1'});
-   const response=await fetch((language==='en'?'https://en.wikipedia.org':'https://ko.wikipedia.org')+'/w/api.php?'+params,{
-    credentials:'omit',signal:AbortSignal.timeout(7000)
-   });
-   if(!response.ok)throw new Error('Article image lookup unavailable');
-   const page=(await response.json()).query?.pages?.[0];
-   const name=page?.pageimage;
-   if(page?.missing||page?.pageprops?.disambiguation!==undefined||!name||!/\.(jpe?g|png|webp)$/i.test(name)||
-    /\b(flag|coat of arms|emblem|map|territory|logo)\b/i.test(name.replaceAll('_',' ')))throw new Error('No suitable lead image');
-   return fetchCommonsPhoto(name);
-  })().catch(error=>{articlePhotos.delete(key);throw error;});
-  articlePhotos.set(key,load);
+  const request=lookupWikipediaArticle(title,language).then(page=>{
+   const attached=page?.images?.map(file=>file.title.replace(/^[^:]+:/,''))||[];
+   const candidates=[...new Set([page?.pageimage,...attached].filter(relevantPhotoFile))].slice(0,6);
+   return candidates.length?commonsArticlePhotos(candidates):[];
+  }).then(photos=>photos.length?photos:searchCommonsPhotos(title)).catch(error=>{articlePhotos.delete(key);throw error;});
+  articlePhotos.set(key,request);
  }
  return articlePhotos.get(key);
+}
+function loadPolityArticle(scope){
+ const slot=scope.querySelector('[data-polity-article]');
+ if(!slot)return;
+ lookupWikipediaArticle(slot.dataset.polityArticle,'en').then(page=>{
+  if(!page||!slot.isConnected)return;
+  const korean=page.langlinks?.[0]?.title;
+  const host=korean?'https://ko.wikipedia.org/wiki/':'https://en.wikipedia.org/wiki/';
+  slot.innerHTML=sourceLink([korean?'한국어 백과사전':'백과사전 원문',
+   host+encodeURIComponent((korean||page.title).replaceAll(' ','_'))]);
+ }).catch(()=>{});
 }
 function loadDetailPhotos(scope){
  for(const box of scope.querySelectorAll(':is([data-detail-photo],[data-photo-article]):not([data-photo-started])')){
   box.dataset.photoStarted='';
   const {detailPhoto,photoArticle,photoLanguage}=box.dataset;
-  const caption=box.dataset.photoCaption||'위키백과 문서 대표 사진 · 촬영 시기와 장소는 원본에서 확인';
-  const request=detailPhoto?fetchCommonsPhoto(detailPhoto):findArticlePhoto(photoArticle,photoLanguage);
   const fallback=()=>{
-   box.innerHTML='<a href="'+safe(box.dataset.photoSearch)+'" target="_blank" rel="noopener">위키미디어에서 사진 보기 ↗</a>';
+   box.innerHTML='<a href="'+safe(box.dataset.photoSearch)+'" target="_blank" rel="noopener">위키미디어에서 사진 찾아보기 ↗</a>';
   };
-  request.then(photo=>{
+  const render=(photos,caption,onEmpty=fallback)=>{
    if(!box.isConnected)return;
+   const [photo,...remaining]=photos.filter(Boolean);
+   if(!photo){onEmpty();return;}
    box.innerHTML='<figure class="artifact-photo"><a href="'+safe(photo.original)+'" target="_blank" rel="noopener">'+
-    '<img src="'+safe(photo.thumb)+'" alt="'+safe(caption)+'" decoding="async"></a><figcaption><strong>'+safe(caption)+'</strong>'+
+    '<img alt="'+safe(caption)+'" decoding="async"></a><figcaption><strong>'+safe(caption)+'</strong>'+
     '<span>'+sourceLink([photo.artist?photo.artist+' · 원본':'위키미디어 원본',photo.original])+' · '+
     (photo.licenseUrl?sourceLink([photo.license,photo.licenseUrl]):safe(photo.license))+'</span></figcaption></figure>';
-   box.querySelector('img').addEventListener('error',fallback,{once:true});
-  }).catch(()=>{if(box.isConnected)fallback();});
+   const img=box.querySelector('img');
+   img.addEventListener('error',()=>render(remaining,caption,onEmpty),{once:true});
+   img.src=photo.thumb;
+  };
+  const fromArticle=()=>findArticlePhoto(photoArticle,photoLanguage).then(photos=>
+   render(photos,'이 항목의 관련 그림·사진 · 원본에서 시기와 장소 확인'));
+  const request=detailPhoto
+   ?fetchCommonsPhoto(detailPhoto).catch(()=>null).then(photo=>photo
+    ?render([photo],box.dataset.photoCaption,()=>fromArticle().catch(fallback))
+    :fromArticle())
+   :fromArticle();
+  request.catch(()=>{if(box.isConnected)fallback();});
  }
 }

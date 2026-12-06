@@ -642,3 +642,7 @@ body.touring button.ask-launcher { bottom:128px; }
 .work-preview figcaption { font-size:.64rem; line-height:1.35; margin-top:3px; color:var(--muted); }
 .work-preview[hidden] { display:none; }
 .context-work .work-heading { margin-bottom:10px; }
+
+.polity-references { align-items:center; }
+.polity-references > a, .polity-references > span:not(:empty) { margin:2px 7px 2px 0; }
+.polity-references > span:empty { display:none; }

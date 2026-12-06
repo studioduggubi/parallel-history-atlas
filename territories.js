@@ -2,6 +2,7 @@ const [territoryNames, territoryChunks] = territoryIndex;
 const territoryYears = Object.keys(territoryChunks).map(Number).sort((a, b) => a - b);
 const territoryColors = ['#bf876d','#b49d68','#76a38d','#879db2','#c69f82','#939a71','#ac87a3','#75a6a6','#d2a970','#b1a88e','#8692a3','#72a197','#b18e7d','#a39bbc'];
 const koreanTerritoryNames = new Map(Object.entries({
+ ...additionalKoreanTerritoryNames,
  'Joseon':'조선', 'Joseon Dynasty':'조선', 'Korean Empire':'대한제국',
  'Goryeo':'고려', 'Goguryeo':'고구려', 'Koguryo':'고구려', 'Baekje':'백제', 'Silla':'신라',
  'Unified Silla':'통일신라', 'Balhae':'발해', 'Gojoseon':'고조선', 'Japanese Korea':'일본령 조선',
@@ -77,34 +78,51 @@ function closeTerritory() {
  $('#territory-popover').hidden = true;
  if (wasSelected) scheduleMap();
 }
+function territoryName(name,year=state.year){
+ if(name==='Duchy of Bavaria'&&year>=1623&&year<=1805)return '바이에른 선제후국';
+ if(name==='Swiss Confederation'&&year<1798)return '스위스 구연방';
+ if(name==='Later Zhou'&&year<0)return '동주';
+ return koreanTerritoryNames.get(name)||name;
+}
+const linkedPolity = atlasParams.get('polity');
+let openedLinkedPolity = false;
+function showTerritoryDetail(entry){
+ const title=territoryName(entry.name);
+ const profile=modernEuropeanProfiles.find(item=>item.name===entry.name&&item.from<=state.year&&state.year<=item.to);
+ const story=europeanPolity(entry,state.year)||ancientEuropeanPolities.find(item=>
+  item.names.includes(entry.name)&&item.from<=state.year&&state.year<=item.to);
+ const refs=profile?.references||story?.refs.map(id=>sources[id])||[];
+ const records=(story?.records||[]).map(id=>byId.get(id));
+ const ref=entry.source?sources[entry.source]:['Cliopatria · 역사 지도 자료','https://doi.org/10.1038/s41597-025-04516-9'];
+ const detail=profile?.detail||story?.detail||entry.note||'';
+ const [lon,lat]=entry.center;
+ const region=records[0]?.region||(lon>=-11&&lon<=43&&lat>=35&&lat<=70?'eu':null);
+ const article=entry.name==='Duchy of Bavaria'&&state.year>=1623&&state.year<=1805?'Electorate of Bavaria':
+  entry.name==='Swiss Confederation'&&state.year<1798?'Old Swiss Confederacy':
+  entry.name==='Later Zhou'&&state.year<0?'Eastern Zhou':entry.name;
+ historyDetail={polity:entry.name,title,year:state.year,detail,region,records,photo:profile?.photo,article};
+ closeTerritory();
+ showPanel(title,'<p class="card-label">'+safe(yearText(state.year))+' · '+safe(territoryDate(territoryState.era))+' 경계 자료</p>'+
+  detailPhotoMarkup({polity:entry.name,photo:profile?.photo,article,query:article+' history'})+
+  (detail?'<p>'+safe(detail)+'</p>':'')+contextualActions()+
+  (records.length?'<div class="record-list">'+records.map(event=>record(event)).join('')+'</div>':'')+
+  '<div class="modal-actions polity-references">'+[...refs,ref].map(sourceLink).join('')+
+  '<span data-polity-article="'+safe(article)+'"></span>'+
+  (story||region==='eu'?'<button type="button" data-region-timeline="europe">유럽 연표</button>':'')+'</div>');
+ loadPolityArticle($('#dialog-body'));
+}
 function showTerritory(entry) {
  territoryState.selected = entry;
- const translated = koreanTerritoryNames.get(entry.name);
- $('#territory-name').textContent = translated || entry.name;
+ $('#territory-name').textContent = territoryName(entry.name);
  $('#territory-year').textContent = territoryDate(territoryState.era) +
   (entry.name==='Gojoseon'?' 경계 추정 · 고조선 후기':' 경계');
  const photoId=artifactByPolity[entry.name];
  if(activeWar())$('#territory-year').textContent=entry.note||territoryDate(territoryState.era)+' · 세력권 근사';
  $('#territory-photo').innerHTML=renderArtifact(photoId)+(entry.source?sourceLink(sources[entry.source]):'');
- const story=europeanPolity(entry,state.year)||ancientEuropeanPolities.find(item=>
-  item.names.includes(entry.name)&&item.from<=state.year&&state.year<=item.to);
  const button=$('#territory-story');
  button.hidden=false;
  button.textContent='자세히 보기';
- button.onclick=()=>{
-  const title=translated||entry.name;
-  const ref=entry.source?sources[entry.source]:['Cliopatria · 역사 지도 자료','https://doi.org/10.1038/s41597-025-04516-9'];
-  const records=(story?.records||[]).map(id=>byId.get(id));
-  const detail=story?.detail||yearText(territoryState.era)+' 지도 자료에 표시된 '+title+'입니다.';
-  const region=records[0]?.region||(entry.center[0]>=-11&&entry.center[0]<=43&&entry.center[1]>=35&&entry.center[1]<=70?'eu':null);
-  historyDetail={polity:entry.name,title,year:state.year,detail,region,records};
-  closeTerritory();
-  showPanel(title,'<p class="card-label">'+safe(yearText(state.year))+' · 지도 속 정치체</p>'+
-   detailPhotoMarkup({polity:entry.name,query:entry.name+' history'})+'<p>'+safe(detail)+'</p>'+contextualActions()+
-   (records.length?'<div class="record-list">'+records.map(event=>record(event)).join('')+'</div>':'')+
-   '<div class="modal-actions">'+(story?story.refs.map(id=>sourceLink(sources[id])).join(''):sourceLink(ref))+
-   (story?'<button type="button" data-region-timeline="europe">유럽 전체 연표</button>':'')+'</div>');
- };
+ button.onclick=()=>showTerritoryDetail(entry);
  $('#territory-popover').hidden = false;
  scheduleMap();
 }
@@ -112,6 +130,10 @@ function applyTerritories(data, year) {
  if (!territoryState.on || territoryState.wanted !== year) return;
  territoryState.panel = readTerritoryPanel(data, year);
  territoryState.era = year;
+ if(linkedPolity&&!openedLinkedPolity&&!dialog.open){
+  const entry=territoryState.panel.find(item=>item.name===linkedPolity);
+  if(entry){ openedLinkedPolity=true;showTerritoryDetail(entry); }
+ }
  indicateTerritories(territoryDate(year) + ' 경계 자료');
  $('#territory-density').hidden=Boolean(activeWar());
  scheduleMap();
@@ -283,7 +305,7 @@ function drawMapLabels(polities,projection,front,markers,sites=[]){
  const prominent=polities.filter(distinct);
  for(const entry of [...prominent,...polities.filter(entry=>!distinct(entry))]){
   if(mapState.scale<4&&entry.area<85000/Math.max(1,mapState.scale/2)**2&&!distinct(entry))continue;
-  const name=koreanTerritoryNames.get(entry.name)||(mapState.scale>=4?entry.name:null);
+  const name=territoryName(entry.name);
   if(!name||entry.name==='Gojoseon')continue;
   const point=projection(entry.center);
   const markerNearby=markers.some(([x,y])=>Math.abs(x-point[0])<55&&Math.abs(y-point[1])<19);

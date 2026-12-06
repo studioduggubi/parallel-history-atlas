@@ -71,7 +71,7 @@ function showHistoryAsk(subject=null,{fresh=false}={}){
  historyAsk.subject=subject;
  const context=askContext();
  const label=subject?(subject.polity?yearText(subject.year):dateText(subject)):'지금 보는 지도 · '+yearText(state.year);
- const photo=subject?.polity?detailPhotoMarkup({polity:subject.polity,query:subject.polity+' history'}):
+ const photo=subject?.polity?detailPhotoMarkup({polity:subject.polity,photo:subject.photo,article:subject.article,query:(subject.article||subject.polity)+' history'}):
   subject?detailPhotoMarkup({record:subject}):'';
  showPanel('역사 질문','<div class="history-ask"><p class="ask-location">'+safe(label)+' · '+safe(context.region)+
   (subject?' · '+safe(subject.title):context.event?' · '+safe(context.event.title):'')+'</p>'+
