@@ -210,10 +210,9 @@ const aiScreenCache=new Map();
 let aiScreenPending=false;
 let aiScreenRetryAfter=0;
 async function suggestScreenWorks(context){
- if(!historyAskEndpoint||(!context.term&&!context.war&&!context.subject))return [];
  const key=JSON.stringify([context.year,context.title,context.term,context.war,context.theater,context.wholeWar]);
  if(!aiScreenCache.has(key)){
-  if(aiScreenPending)return [];
+  if(aiScreenPending)throw new Error('busy');
   if(Date.now()<aiScreenRetryAfter)throw new Error('limit');
   aiScreenPending=true;
   const task=lookupAIScreenWorks(context).catch(error=>{
@@ -237,6 +236,7 @@ async function lookupAIScreenWorks(context){
   credentials:'omit',signal:AbortSignal.timeout(18000),
   body:JSON.stringify({question:prompt.slice(0,280),context:{year,region:title.slice(0,80),scene:topic.slice(0,100)},records:[],history:[]})
  });
+ if(response.status===429)throw new Error('limit');
  if(!response.ok)throw new Error('unavailable');
  const result=await response.json();
  if(typeof result.answer!=='string')throw new Error(result.error==='limit'?'limit':'unavailable');
@@ -275,25 +275,40 @@ function beginScreenDiscovery(slot,context,localWorks){
  const used=new Set(localWorks.flatMap(work=>[screenWorkName(work.title),screenWorkName(work.original)]).filter(Boolean));
  const online=new Map();
  let offset=0,more=false,visible=8,busy=true,onlineError=false;
- let aiStatus='loading';
+ const aiAvailable=Boolean(historyAskEndpoint&&(context.term||context.war||context.subject));
+ let aiStatus='idle';
  const active=()=>slot.isConnected&&dialog.open;
  const merge=works=>{
+  let added=0;
   for(const work of works){
    if(used.has(screenWorkName(work.title))||used.has(screenWorkName(work.original)))continue;
+   if(!online.has(work.url))added++;
    online.set(work.url,{...work,ai:work.ai||online.get(work.url)?.ai});
   }
+  return added;
  };
  const render=()=>{
   if(!active())return;
   const works=[...online.values()].sort((a,b)=>b.score-a.score||b.views-a.views);
-  const loading=(busy||aiStatus==='loading')?'<p class="media-empty" role="status">'+(busy?'작품 자료를 찾는 중…':'Gemini가 추가 작품을 찾는 중…')+'</p>':'';
-  const empty=!(busy||aiStatus==='loading'||works.length)?'<p class="media-empty">'+
-   (onlineError?'온라인 작품 검색에 연결하지 못했어요.':aiStatus==='limit'?'Gemini 한도에 도달했어요. 온라인 자료에서 새로운 작품을 찾지 못했어요.':'이 시대와 장소가 맞는 추가 작품을 찾지 못했어요.')+'</p>':'';
+  const lookupNote=busy?'작품 자료를 찾는 중…':onlineError?'온라인 작품 검색에 연결하지 못했어요.':
+   works.length?'':'이 시대와 장소가 맞는 추가 작품을 찾지 못했어요.';
+  const aiNote={
+   loading:'Gemini가 추가 작품을 찾는 중…',
+   limit:historyAskLimitNotice,
+   busy:'Gemini가 앞에서 요청한 작품을 찾고 있어요. 잠시 뒤 다시 눌러 주세요.',
+   unavailable:'Gemini 작품 검색에 연결하지 못했어요.',
+   empty:'Gemini가 배경을 확인할 수 있는 새 작품을 찾지 못했어요.'
+  }[aiStatus];
+  const moreButton=(onlineError||more||works.length>visible)&&!busy?
+   '<button type="button" data-screen-more>'+(onlineError?'다시 검색':'작품 더 찾기')+'</button>':'';
+  const aiButton=aiAvailable&&!busy&&aiStatus!=='ready'&&aiStatus!=='empty'?
+   '<div class="modal-actions"><button type="button" data-screen-ai'+(aiStatus==='loading'?' disabled':'')+'>Gemini로 더 찾기</button></div>':'';
   const shown=works.slice(0,visible);
   observeScreenArtwork(slot);
-  slot.innerHTML=(works.length?'<h3>온라인에서 찾은 작품</h3>'+screenOnlineCards(shown):'')+
-   loading+empty+((onlineError||more||works.length>visible)&&!busy?
-   '<button type="button" data-screen-more>'+(onlineError?'다시 검색':'작품 더 찾기')+'</button>':'');
+  slot.innerHTML=(works.length?'<h3>온라인에서 찾은 작품</h3>':'')+aiButton+
+   (aiNote?'<p class="media-empty" role="status">'+aiNote+'</p>':'')+
+   (lookupNote?'<p class="media-empty" role="status">'+lookupNote+'</p>':'')+
+   (works.length?screenOnlineCards(shown):'')+moreButton;
   observeScreenArtwork(slot,shown);
  };
  const find=async()=>{
@@ -308,13 +323,26 @@ function beginScreenDiscovery(slot,context,localWorks){
   }catch(_){onlineError=true;more=false;}
   finally{busy=false;render();}
  };
+ const findWithGemini=async()=>{
+  aiStatus='loading';
+  render();
+  try{
+   const added=merge(await suggestScreenWorks(context));
+   aiStatus=added?'ready':'empty';
+   visible+=added;
+  }catch(error){
+   aiStatus=error.message==='limit'||error.message==='busy'?error.message:'unavailable';
+  }finally{render();}
+ };
  slot.addEventListener('click',event=>{
+  if(event.target.closest('[data-screen-ai]')){
+   if(aiStatus!=='loading')findWithGemini();
+   return;
+  }
   if(!event.target.closest('[data-screen-more]')||busy)return;
   if(online.size>visible){visible+=8;render();return;}
   visible+=8;
   find();
  });
  find();
- suggestScreenWorks(context).then(merge).then(()=>{aiStatus='ready';},
-  error=>{aiStatus=error.message==='limit'?'limit':'unavailable';}).finally(render);
 }

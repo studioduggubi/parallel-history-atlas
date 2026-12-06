@@ -117,9 +117,10 @@ function renderAskConversation({scroll=false}={}){
   if(latest)container.scrollTop=latest.offsetTop-container.offsetTop;
  }
 }
+const historyAskLimitNotice='Gemini 사용 한도에 도달했어요. 잠깐 뒤에 다시 시도해 보세요. 계속 뜨면 하루 한도가 찼을 수 있어요.';
 function askLocalResult(brief,records,error){
  if(brief)return {label:'지도 자료 답변',paragraphs:brief.answer,records,sources:brief.sources};
- const lead=error==='limit'?'Gemini 질문 한도에 도달했어요. 잠시 후 다시 시도해 주세요.':
+ const lead=error==='limit'?historyAskLimitNotice:
   error?'Gemini 답변에 연결하지 못했어요. 지도에서 확인할 수 있는 기록을 보여드릴게요.':
    '지도에서 이 질문과 가까운 기록을 찾았어요.';
  const notes=records.slice(0,2).map(event=>event.title+' · '+event.detail);
