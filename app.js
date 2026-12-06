@@ -57,6 +57,7 @@ const focusRegions={
  med:{label:'지중해',center:[16,39],scale:2.45,tracks:['europe','anatolia','africa','west']}
 };
 function focusRegion(id=state.focus){
+ if(id==='europe'&&isGojoseonComparisonYear(state.year))return {label:'유럽',center:[15,44],scale:3.25,tracks:['europe']};
  return focusRegions[id]||{label:regionById.get(id).label,center:hubs[regionById.get(id).areas[0]],scale:2.1,tracks:[id]};
 }
 function setRecordPanel(open,restoreFocus=false){
@@ -129,6 +130,12 @@ function northernActive(){
  return !state.tour&&['east','all'].includes(state.focus)&&state.year>=-900&&state.year<926&&
   (state.year<668||state.year>=698);
 }
+function isGojoseonComparisonYear(year){
+ return year>=-2333&&year<=-108;
+}
+function sameYearEuropeButton(year){
+ return '<button type="button" data-ancient-europe-year="'+year+'">'+safe(yearText(year))+' 유럽 보기</button>';
+}
 function northernSeriesGuide(topic){
  const guide=northernGuides[topic];
  const steps=northernSeries[topic].map(([year,id,title,description])=>
@@ -136,7 +143,8 @@ function northernSeriesGuide(topic){
   safe(dateText(byId.get(id)))+'</small><strong>'+safe(title)+'</strong><span>'+safe(description)+'</span></button>').join('');
  showPanel(guide.name,'<p>'+safe(guide.description)+'</p><div class="trail-link">'+steps+'</div><p>'+
   guide.sources.map(key=>sourceLink(sources[key])).join(' · ')+'</p>'+northernGuideLinks()+
-  '<div class="modal-actions"><button type="button" data-korean-history>한국사 연표</button></div>');
+  '<div class="modal-actions">'+(topic==='gojoseon'?sameYearEuropeButton(isGojoseonComparisonYear(state.year)?state.year:guide.year):'')+
+  '<button type="button" data-korean-history>한국사 연표</button></div>');
 }
 function northernGuideLinks(topics=Object.keys(northernGuides)){
  return '<div class="modal-actions">'+topics.map(topic=>'<button type="button" data-north-guide="'+topic+'">'+northernGuides[topic].name+'</button>').join('')+'</div>';
@@ -181,7 +189,8 @@ function showNorthernExtent(topic){
  const type=extent===northernExtents.earlyGoj?'추정 문명권':'추정 강역';
  showPanel(extent.name,'<p class="card-label">'+type+' · '+safe(extent.period)+'</p>'+
   renderArtifact(topic==='gojoseon'?'dagger':topic==='buyeo'?'songhua':null)+'<p>'+safe(extent.summary)+'</p>'+
-  '<div class="modal-actions"><button type="button" data-north-guide="'+topic+'">시대별 기록</button></div><p>'+
+  '<div class="modal-actions"><button type="button" data-north-guide="'+topic+'">시대별 기록</button>'+
+  (topic==='gojoseon'?sameYearEuropeButton(state.year):'')+'</div><p>'+
   extent.sources.map(id=>sourceLink(sources[id])).join(' · ')+'</p>');
 }
 function showNorthernSite(id){
@@ -270,7 +279,9 @@ function recordSet({worldwide=false}={}){
  const samePeriod=context&&neighbors.length<3
   ?items.filter(event=>context[0]<=event.year&&event.year<=context[1]).sort((a,b)=>Math.abs(a.year-state.year)-Math.abs(b.year-state.year))
   :[];
- const relevant=[...new Set([current,...featured,...neighbors,...samePeriod])].filter(event=>event&&items.includes(event));
+ const european=(all||state.region==='europe')&&isGojoseonComparisonYear(state.year)
+  ?byId.get(ancientEuropeTimeline.find(([from,to])=>from<=state.year&&state.year<=to)?.[2]):null;
+ const relevant=[...new Set([current,european,...featured,...neighbors,...samePeriod])].filter(event=>event&&items.includes(event));
  const chosen=[];
  const seen=new Set();
  for(const event of relevant){
@@ -354,7 +365,8 @@ function renderSameEra(){
  const summary=records.map(entry=>{
   const {event,key}=entry;
   const region=key==='kr'?'한반도':regionById.get(key).label;
-  const date=event?yearText(event.year):'이 무렵';
+  const date=event&&(ancientEuropeRows.some(([id])=>id===event.id)||['polis','thermopylae480'].includes(event.id))
+   ?dateText(event):event?yearText(event.year):'이 무렵';
   const title=rowTitle(entry);
   const action=event?'data-event="'+event.id+'"':'data-region-story="'+key+'"';
   const accessible=region+' · '+(event?dateText(event):date)+' · '+title;
@@ -394,6 +406,9 @@ function render({center=false,announce=true,locate=null}={}){
  $('#ice-controls').hidden=!ice;
  $('#northern-controls').hidden=!northernActive();
  $('#northern-view').textContent=northernViews[state.northernView];
+ const switchContinent=$('#same-year-continent');
+ switchContinent.hidden=Boolean(tour)||!isGojoseonComparisonYear(state.year)||!['all','east','europe','med'].includes(state.focus);
+ switchContinent.textContent=['europe','med'].includes(state.focus)?'같은 해 동아시아':'같은 해 유럽';
  $('#northern-key').textContent={
   yoon:'추정 경계 · 교류로',
   routes:'점선 · 해륙 교류',
@@ -837,6 +852,11 @@ $('#open-trails').onclick=showTrails;
 $('#open-year-field').onclick=()=>showPanel('연도 직접 이동',yearForm(false,true),{autofocus:true});
 $('#open-search').onclick=showSearch;
 $('#open-history-ask').onclick=()=>showHistoryAsk();
+$('#same-year-continent').onclick=()=>{
+ const region=['europe','med'].includes(state.focus)?'east':'europe';
+ setRecordPanel(false);
+ chooseRegion(region);
+};
 $('#open-saved').onclick=showSaved;
 $('#open-sources').onclick=showSources;
 $('#return-world').onclick=()=>returnWorld();
@@ -909,6 +929,12 @@ document.addEventListener('click',e=>{
  if(d.koreanStop)visitKoreanHistory(d.koreanStop);
  if(d.northGuide)northernSeriesGuide(d.northGuide);
  if(d.northYear)visitNorthern(d.northTopic,Number(d.northYear));
+ if(d.ancientEuropeYear){
+  state.year=Number(d.ancientEuropeYear);
+  fineRange=fineWindow(state.year);
+  setRecordPanel(false);
+  chooseRegion('europe');
+ }
  if(d.northernSite)showNorthernSite(d.northernSite);
  if(d.northernView){
   state.northernView=d.northernView;
@@ -997,7 +1023,9 @@ else if(linkedKorea==='timeline'){
 }
 else if(koreanHistoryStops.some(([id])=>id===linkedKorea))visitKoreanHistory(linkedKorea);
 else if(Object.hasOwn(regionalExplore,linkedRegion)){
- state.year=regionalExplore[linkedRegion].year;
+ const linkedYear=parseYear(atlasParams.get('year')||'');
+ state.year=Number.isInteger(linkedYear)&&linkedYear>=startYear&&linkedYear<=endYear&&linkedYear!==0
+  ?linkedYear:regionalExplore[linkedRegion].year;
  chooseRegion(linkedRegion);
  if(atlasParams.get('view')==='timeline')window.addEventListener('DOMContentLoaded',()=>showRegionalTimeline(linkedRegion),{once:true});
 }else render({announce:false});

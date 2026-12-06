@@ -86,7 +86,8 @@ function showTerritory(entry) {
  const photoId=artifactByPolity[entry.name];
  if(activeWar())$('#territory-year').textContent=entry.note||territoryDate(territoryState.era)+' · 세력권 근사';
  $('#territory-photo').innerHTML=renderArtifact(photoId)+(entry.source?sourceLink(sources[entry.source]):'');
- const story=europeanPolity(entry,state.year);
+ const story=europeanPolity(entry,state.year)||ancientEuropeanPolities.find(item=>
+  item.names.includes(entry.name)&&item.from<=state.year&&state.year<=item.to);
  const button=$('#territory-story');
  button.hidden=!story;
  button.onclick=story?()=>{
@@ -230,18 +231,18 @@ function mapTerritories(){
   return true;
  });
  if(territoryState.dense)return active;
- const nearby=stopAt()?null:state.focus==='all'?null:focusRegion().center;
- const minArea=mapState.scale>2?85000:180000;
+ const zoom=mapState.scale;
+ const minArea=zoom>=10?0:180000/Math.max(1,zoom)**2;
+ const selectionLimit=zoom<2?24:zoom<3?60:Infinity;
  let kept=0;
  return active.filter(entry=>{
-  if(nearby&&d3.geoDistance(entry.center,nearby)>1.05)return false;
   if(featuredPolities.has(entry.name)&&entry.area>10000)return true;
-  if(entry.area<minArea||kept>=(nearby?23:24))return false;
+  if(entry.area<minArea||kept>=selectionLimit)return false;
   kept++;
   return true;
  });
 }
-function drawMapLabels(polities,projection,front,markers){
+function drawMapLabels(polities,projection,front,markers,sites=[]){
  const used=[];
  const maxLabels=state.focus==='all'?9:11;
  function label(text,geo,terrain=false){
@@ -262,6 +263,10 @@ function drawMapLabels(polities,projection,front,markers){
   context.fillText(text,x,y);
   used.push({x,y,reach});
  }
+ for(const site of sites){
+  const geo=projection.invert([site.x,site.y-20]);
+  label(site.name,geo);
+ }
  if(mapState.mode==='globe'&&relief?.ready&&state.focus!=='all'){
   for(const item of landscapeLabels){
    if(mapState.scale>=item.min)label(item.name,item.point,true);
@@ -270,8 +275,8 @@ function drawMapLabels(polities,projection,front,markers){
  const distinct=entry=>featuredPolities.has(entry.name)||Boolean(activeWar()&&(warPolityPriority.has(entry.name)||entry.occupied));
  const prominent=polities.filter(distinct);
  for(const entry of [...prominent,...polities.filter(entry=>!distinct(entry))]){
-  if(entry.area<85000&&!distinct(entry))continue;
-  const name=koreanTerritoryNames.get(entry.name);
+  if(mapState.scale<4&&entry.area<85000/Math.max(1,mapState.scale/2)**2&&!distinct(entry))continue;
+  const name=koreanTerritoryNames.get(entry.name)||(mapState.scale>=4?entry.name:null);
   if(!name||entry.name==='Gojoseon')continue;
   const point=projection(entry.center);
   const markerNearby=markers.some(([x,y])=>Math.abs(x-point[0])<55&&Math.abs(y-point[1])<19);

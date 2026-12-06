@@ -12,7 +12,7 @@ const pinchThreshold=9;
 let drag=null,touchGesture=null;
 const maxMapScale = 16;
 let mapWidth=0,mapHeight=0,mapFrame=0,mapPoints=[],mapLines=[];
-let gojoseonMapPoints=[];
+let gojoseonMapPoints=[], ancientSitePoints=[];
 let spinFrame=0,spinLast=0,screenProjection=null,expandedRecord=null;
 function locationOf(eventId) {
  const event=byId.get(eventId);
@@ -85,7 +85,16 @@ function drawMap(){
  const {rows,currentRoutes}=ice&&!iceRecord?{rows:[],currentRoutes:[]}:visibleMapContent();
  const markers=rows.filter(row=>!regionalCloseup||row.key!=='kr').map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
   .filter(({row,geo})=>geo&&front(geo)&&(state.focus==='all'||stopAt()||row.key==='kr'||row.event?.id===state.id||d3.geoDistance(focusRegion().center,geo)<=.7));
- drawMapLabels(polities,projection,front,markers.map(({geo})=>projection(geo)));
+ const recordPoints=markers.map(({geo})=>projection(geo));
+ ancientSitePoints=ice?[]:visibleAncientSites(projection,front,recordPoints);
+ const siteLabels=mapState.scale<2.45?[]:markers.flatMap(({row},index)=>{
+  const site=ancientEuropeSites.find(([from,to,id])=>from<=state.year&&state.year<=to&&id===row.event?.id);
+  if(!site)return [];
+  const [x,y]=recordPoints[index];
+  return [{x,y,name:site[3]}];
+ });
+ drawMapLabels(polities,projection,front,[...recordPoints,...ancientSitePoints.map(({x,y})=>[x,y])],[...siteLabels,...ancientSitePoints]);
+ drawAncientSites(ancientSitePoints);
  gojoseonMapPoints=showRegionalMap?[]:drawGojoseon(projection,front,polities);
  drawNorthernMap(draw,projection,front,regionalLayers);
 
@@ -127,6 +136,34 @@ function drawMap(){
    context.fillText(row.label,x+14,y);
   }
   mapPoints.push({x,y,id});
+ }
+}
+function visibleAncientSites(projection,front,recordPoints){
+ if(mapState.scale<2.45||!['all','europe','med'].includes(state.focus)||state.tour)return [];
+ const points=[];
+ for(const [from,to,id,name] of ancientEuropeSites){
+  if(state.year<from||state.year>to||!front(places[id]))continue;
+  const [x,y]=projection(places[id]);
+  if(x<11||x>mapWidth-11||y<145||y>mapHeight-190)continue;
+  if(recordPoints.some(([mx,my])=>Math.hypot(mx-x,my-y)<16))continue;
+  if(points.some(point=>Math.hypot(point.x-x,point.y-y)<16))continue;
+  points.push({x,y,id,name});
+ }
+ return points;
+}
+function drawAncientSites(points){
+ for(const {x,y} of points){
+  context.beginPath();
+  context.moveTo(x,y-7);
+  context.lineTo(x+7,y);
+  context.lineTo(x,y+7);
+  context.lineTo(x-7,y);
+  context.closePath();
+  context.fillStyle='#d9e7e6';
+  context.fill();
+  context.strokeStyle='#23434e';
+  context.lineWidth=1.6;
+  context.stroke();
  }
 }
 function drawGojoseon(projection,front,polities){
@@ -279,6 +316,13 @@ function pick(event){
  if(hit) {
   closeTerritory();
   showExpandedRecord(hit.p.id);
+  return;
+ }
+ const site=ancientSitePoints.find(point=>distance([point.x,point.y])<12);
+ if(site){
+  closeTerritory();
+  hideExpandedRecord();
+  showEvent(site.id,'europe');
   return;
  }
  const route=mapLines.map(([point,index])=>({index,distance:distance(point)})).filter(p=>p.distance<9).sort((a,b)=>a.distance-b.distance)[0];
