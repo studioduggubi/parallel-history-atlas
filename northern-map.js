@@ -69,22 +69,22 @@ function drawNorthernMap(draw,projection,front,layers){
  for(const {topic,extent,kind,geometry} of northernShapes){
   const color=northernColors[topic];
   const soft=extent.strength==='low';
-  const opacity=kind==='reach'?'58':kind==='culture'?'8c':soft?'89':'ae';
+  const opacity=kind==='reach'?'22':kind==='culture'?'53':soft?'40':'5a';
   draw(geometry,color+opacity,null);
   context.setLineDash(kind==='reach'?[2,5]:kind==='culture'?[5,4]:soft?[5,3]:[]);
-  draw(geometry,null,'#193136',3.4);
-  draw(geometry,null,color,kind==='reach'?1.8:2.1);
+  draw(geometry,null,'#193136',2.25);
+  draw(geometry,null,color+'cb',kind==='reach'?1.05:1.4);
   context.setLineDash([]);
  }
  function label(value,x,y,color,bold=false){
   context.textAlign='center';
   context.textBaseline='middle';
-  context.font=bold?'800 16px sans-serif':'700 12px sans-serif';
+  context.font=bold?'750 13px sans-serif':'650 12px sans-serif';
   const half=context.measureText(value).width/2;
   const top=mapWidth<=690?184:149;
   if(x-half<8||x+half>mapWidth-8||y<top||y>mapHeight-181)return null;
   if(placed.some(box=>Math.abs(y-box.y)<17&&Math.abs(x-box.x)<half+box.half+8))return null;
-  context.lineWidth=bold?4.5:3.1;
+  context.lineWidth=bold?3.8:3.1;
   context.lineJoin='round';
   context.strokeStyle='#112932';
   context.strokeText(value,x,y);

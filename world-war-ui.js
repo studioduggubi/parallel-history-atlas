@@ -39,6 +39,8 @@ function visitWar(id,year,theater=warFocus?.theater||'europe',event=null){
  state.returnTo=null;
  state.icePlace=null;
  state.northernTopic=null;
+ state.koreaTheme=null;
+ state.northernView='atlas';
  state.region=state.focus='all';
  mediaJourney=null;
  warFocus={id,theater};

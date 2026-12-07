@@ -18,8 +18,9 @@ function entityHistoryMarkup(history,period,label){
 }
 
 function branchFor(subject){
+ const name=koreanPolityKey(subject.polity);
  for(const trail of branchTrails){
-  const direct=Object.hasOwn(trail.polities,subject.polity)?trail.polities[subject.polity]:
+  const direct=Object.hasOwn(trail.polities,name)?trail.polities[name]:
    Object.hasOwn(trail.topics||{},subject.topic)?trail.topics[subject.topic]:null;
   if(typeof direct==='string')return {trail,selected:direct};
   if(Array.isArray(direct)){
@@ -150,6 +151,8 @@ function followBranchRecord(id,region){
   showEvent(id);
   return;
  }
+ const theme=Object.entries(koreaThemes).find(([,item])=>item.ids.includes(id));
+ if(theme){visitKoreaRecord(theme[0],id);return;}
  chooseRegion(region);
  selectYear(record.year,{event:record,locate:id});
  const marker=cultureById.get(id);

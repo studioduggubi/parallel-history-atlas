@@ -145,16 +145,27 @@ const branchTrails=[
     ['wiman','고조선','형성 시기에는 이견 · 기원전 108년까지','한의 정복 이후 여러 지역에서 다른 정치 질서가 성장'],
     ['buyeo-century','부여','기원전 2세기경 문헌 등장~494년','고구려·백제 왕실의 건국·계승 전승에 등장']
    ]],
+   ['초기 철기 시대와 여러 소국',[
+    ['mahan-life','마한','원삼국시대','목지국·백제국 등 여러 소국 · 백제의 성장 뒤 지역마다 편입'],
+    ['jinhan-saro','진한','원삼국시대','사로국이 있던 경주에서 신라가 성장'],
+    ['byeonhan-iron','변한','원삼국시대','김해의 구야국 등 철기 교역 · 뒤에 여러 가야 정치체가 성장'],
+    ['okjeo-coast','옥저','삼국시대 초기','동해안 여러 집단 · 남옥저는 고구려에 편입'],
+    ['dongye-coast','동예','삼국시대 초기','동해안 중부 여러 읍락 · 고구려와 신라가 지역을 재편']
+   ]],
    ['삼국과 가야',[
     ['dongs','백제','기원전 18년(전승)~660년','부여 계승 의식 · 660년 나당 연합군에 멸망'],
     ['gogu-hanseong','고구려','기원전 37년(전승)~668년','부여와 건국 전승으로 연결 · 유민 일부는 발해 건국에 참여'],
-    ['tangwar','신라','기원전 57년(전승)~935년','가야를 병합하고 나당전쟁 뒤 한반도 중남부를 통합'],
-    ['gaya-wa','가야','여러 소국의 형성~562년','낙동강 유역의 여러 정치체 · 대가야는 562년 신라에 병합']
+    ['silla-gyeongju','신라','기원전 57년(전승)~935년','가야를 병합하고 나당전쟁 뒤 한반도 중남부를 통합'],
+    ['gaya-wa','가야','여러 소국의 형성~562년','낙동강 유역의 여러 정치체 · 대가야는 562년 신라에 병합'],
+    ['naje-551','백제와 신라의 협력','433~553년','나제동맹과 왕실 혼인 · 한강 유역을 둘러싸고 결렬'],
+    ['tamna-1105','탐라','삼국시대 무렵~1105년 고려 편입','제주도의 독자적인 지방 질서와 바다 교류']
    ]],
    ['남북국과 후삼국',[
     ['tangwar','통일신라','676~935년','옛 백제·고구려의 일부 지역과 주민을 편입'],
     ['bal-high','발해','698~926년','고구려 유민과 말갈 집단이 참여 · 거란 정복 뒤 일부는 고려로 이동'],
-    ['goryeo','후삼국과 고려의 통합','9세기 말~936년','935년 신라가 귀부하고 936년 고려가 후백제를 통합']
+    ['hubaekje-900','후백제','900~936년','견훤이 완산주를 중심으로 성장 · 고려에 통합'],
+    ['taebong-905','후고구려·태봉','901~918년','궁예가 세운 뒤 마진·태봉으로 이름을 바꿈 · 왕건의 고려로 정권이 교체'],
+    ['three','후삼국과 고려의 통합','9세기 말~936년','935년 신라가 귀부하고 936년 고려가 후백제를 통합']
    ]],
    ['왕조에서 근현대로',[
     ['goryeo','고려','918~1392년','고려 말 정권 교체로 조선 건국'],
@@ -168,9 +179,12 @@ const branchTrails=[
     ['baekgang','일본 열도의 백제 유민','7세기 후반','백제 멸망과 부흥운동 뒤 일부 사람들이 바다를 건넘']
    ]]
   ],
-  polities:{Gojoseon:'고조선',Goguryeo:'고구려',Baekje:'백제',Silla:'신라','Unified Silla':'통일신라',Balhae:'발해',Goryeo:'고려',Joseon:'조선','Korean Empire':'대한제국','Japanese Korea':'해방 이후','Republic of Korea':'대한민국 · 조선민주주의인민공화국',"Democratic People's Republic of Korea":'대한민국 · 조선민주주의인민공화국'},
+  polities:{Gojoseon:'고조선',Buyeo:'부여',Mahan:'마한',Jinhan:'진한',Byeonhan:'변한','Dong-okjeo':'옥저',Dongye:'동예',
+   Goguryeo:'고구려',Baekje:'백제',Silla:'신라','Gaya Confederacy':'가야',Tamna:'탐라','Unified Silla':'통일신라',Balhae:'발해',
+   Hubaekje:'후백제',Taebong:'후고구려·태봉',Goryeo:'고려',Joseon:'조선','Korean Empire':'대한제국','Japanese Korea':'해방 이후',
+   'Republic of Korea':'대한민국 · 조선민주주의인민공화국',"Democratic People's Republic of Korea":'대한민국 · 조선민주주의인민공화국'},
   topics:{gojoseon:'고조선',buyeo:'부여',goguryeo:'고구려',balhae:'발해'},
-  sources:[['국사편찬위원회 · 백제·고구려 멸망과 신라의 통합','https://contents.history.go.kr/mobile/kc/view.do?code=kc_age_10&levelId=kc_i101220'],['국사편찬위원회 · 후삼국과 고려','https://contents.history.go.kr/mobile/kc/view.do?code=kc_age_10&levelId=kc_i101800'],['국사편찬위원회 · 해방 뒤 남북의 정부 수립','https://contents.history.go.kr/mobile/kc/view.do?code=kc_age_50&levelId=kc_i502320'],sources.buddhism]
+  sources:[sources.samhanAtlas,sources.gayaAtlas,sources.najeAtlas,sources.laterThreeAtlas,sources.korea1948Atlas,sources.buddhism]
  },
  {
   title:'돌궐과 튀르크어권의 여러 갈래',

@@ -452,8 +452,10 @@ body.touring .compare { top:154px; bottom:120px; }
  body:has(#ice-controls:not([hidden])) #open-year-field { font-size:.77rem; }
 }
 .ice-tools #open-korean-history { color:#f4dbad; border-color:#a39065; }
+.ice-tools #korea-map-topic { color:#e4efe8; border-color:#739e8f; }
+.korea-themes button { min-height:44px; background:#eaf1e8; color:#244b41; }
 #northern-controls { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
-.ice-tools #northern-view { background:#e6e7cb; color:#203931; border-color:#e6e7cb; }
+.ice-tools #northern-view { color:#d5e6d4; border-color:#739180; }
 #dialog-body .northern-references { font-size:.86rem; line-height:1.75; margin-top:12px; }
 #northern-key {
  padding:4px 7px;

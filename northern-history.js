@@ -63,10 +63,10 @@ const northernSeries={
 };
 
 const northernViews={
- yoon:'영토·영향권',
+ yoon:'추정 강역·영향권',
  routes:'윤명철 해륙 교류',
  comparison:'중심지 비교',
- atlas:'기존 영토 자료'
+ atlas:'경계 자료'
 };
 const northernSites={
  niuheliang:{name:'우하량 유적',geo:[119.4525,41.2708],detail:'홍산문화 후기의 제의·매장 중심지입니다. 제단과 돌무지무덤, 여신묘, 옥기가 확인됐습니다.',source:'hongshanSites',compare:'hongshanRites',artifact:'hongshan-jade'},

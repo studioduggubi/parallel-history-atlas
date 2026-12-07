@@ -49,7 +49,7 @@ const ottomanStops=[
 ];
 const areaTrack=new Map(regionalTracks.flatMap(track=>track.areas.map(area=>[area,track])));
 const dialog=$('#dialog');
-const state={year:1453,region:'all',focus:'all',id:null,detail:null,playing:false,tour:null,returnTo:null,icePlace:null,northernTopic:null,northernView:'yoon'};
+const state={year:1453,region:'all',focus:'all',id:null,detail:null,playing:false,tour:null,returnTo:null,icePlace:null,northernTopic:null,northernView:'atlas',koreaTheme:null};
 const iceLayers={coast:true,routes:true};
 const focusRegions={
  all:{label:'세계',center:[52,28],scale:1},
@@ -81,6 +81,8 @@ function chooseRegion(id){
  }
  state.icePlace=null;
  state.northernTopic=null;
+ state.northernView='atlas';
+ state.koreaTheme=null;
  state.focus=id;
  state.region=id==='med'?'europe':id;
  state.id=null;
@@ -131,6 +133,8 @@ function openIceMap(stop,place){
  state.region='all';
  state.focus='all';
  state.northernTopic=null;
+ state.northernView='atlas';
+ state.koreaTheme=null;
  state.icePlace=place;
  timeMode='ice';
  setPlaying(false);
@@ -148,7 +152,7 @@ function visitIcePlace(id){
 }
 function northernActive(){
  const year=state.year;
- return !state.tour&&['east','all'].includes(state.focus)&&
+ return !state.tour&&(state.focus==='east'||state.northernTopic)&&
   (Boolean(northernCultureAt(year))||(year>=-900&&(year<668||(year>=698&&year<926))));
 }
 function isGojoseonComparisonYear(year){
@@ -183,6 +187,7 @@ function visitNorthern(topic,year){
  state.focus='east';
  state.icePlace=null;
  state.northernTopic=topic;
+ state.koreaTheme=null;
  state.northernView='yoon';
  setPlaying(false);
  fineRange=fineWindow(year);
@@ -191,10 +196,10 @@ function visitNorthern(topic,year){
 }
 function showNorthernViews(){
  const details={
-  yoon:'진한 채색은 추정 강역, 옅은 점선은 문화 교류와 군사·외교 영향권입니다. 보라색은 요서 선사 유적 분포입니다.',
+  yoon:'채색은 추정 강역, 옅은 점선은 영향권에 관한 해석입니다. 보라색은 요서 선사 유적 분포입니다.',
   routes:'황해와 동해의 항로, 요동과 송화강의 육로를 강조합니다.',
   comparison:'도성과 중심지 후보를 표시합니다.',
-  atlas:'Cliopatria에서 제공하는 추정 강역으로 비교합니다.'
+  atlas:'세계 지도와 같은 색으로 Cliopatria의 경계 자료를 표시합니다.'
  };
  const options=Object.entries(northernViews).map(([id,label])=>
   '<button type="button" class="ice-stop" data-northern-view="'+id+'" aria-pressed="'+(state.northernView===id)+'"><strong>'+
@@ -394,27 +399,52 @@ function showKoreanHistory(){
   return '<button type="button" class="ice-stop" data-korean-stop="'+id+'" aria-current="'+current+'"><small>'+
    safe(yearText(year))+'</small><strong>'+safe(label)+'</strong><span>'+safe(summary)+'</span></button>';
  }).join('');
- showPanel('한국사','<div class="modal-actions"><button type="button" data-north-guide="gojoseon">홍산문화에서 고조선까지</button></div>'+
-  '<details><summary>고대 국가별 기록</summary>'+northernGuideLinks()+'</details>'+
+ const themes=Object.entries(koreaThemes).map(([id,{title}])=>'<button type="button" data-korea-theme="'+id+'">'+safe(title)+'</button>').join('');
+ showPanel('한국사','<h3>주제별 지도</h3><div class="modal-actions korea-themes">'+themes+'</div>'+
+  '<details><summary>고대 동북아의 강역과 교류</summary>'+northernGuideLinks()+'</details>'+
+  '<h3>시대별 지도</h3>'+
   '<div class="trail-link korean-chapters">'+stops+'</div><div class="modal-actions">'+
   '<button type="button" data-region-story="kr">이 무렵 한반도 기록</button></div>');
 }
 function visitKoreanHistory(id){
  if(!koreanHistoryStops.some(([key])=>key===id))return;
- if(Object.hasOwn(northernGuides,id)){
-  visitNorthern(id,northernGuides[id].year);
-  return;
- }
- const event=byId.get(id);
+ const entry={gojoseon:'goj-early',goguryeo:'buyeo-sabi',balhae:'bal-high'}[id]||id;
+ const event=byId.get(entry);
+ if(id==='kr-stone'){northeastIceGuide();return;}
+ const theme={goguryeo:'kingdoms',balhae:'north',three:'later',joseon:'joseon',ganghwa:'modern',march:'modern',lib:'modern',june:'modern'}[id]||'overview';
+ const year=id==='three'?918:event.year;
+ visitKoreaMap(theme,year);
+}
+function showKoreaTheme(id){
+ const theme=koreaThemes[id];
+ if(!theme)return;
+ const note=id==='north'?'<p>일본에 남은 발해 사절의 기록과 연해주의 발굴 유적을 따라갑니다. 알래스카 청동은 다른 시기의 베링해협 교류 자료입니다. 발해 제작품인지는 확인되지 않았어요.</p>':
+  id==='alliance'?'<p>433년 화친부터 553년 결렬까지, 두 왕국의 도읍을 이은 점선을 따라가 보세요.</p>':
+  id==='gando'?'<p>변경의 경계 협상과 한인 이주·독립운동을 시간순으로 봅니다. 점은 기록에 나온 장소나 일대를 나타냅니다.</p>':'';
+ const records=theme.ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>a.year-b.year);
+ showPanel(theme.title,note+'<div class="modal-actions"><button type="button" data-korea-map="'+id+'">지도에서 보기</button>'+
+  '<button type="button" data-korean-history>한국사 전체</button></div><div class="record-list">'+
+  records.map(event=>'<button type="button" class="record" data-korea-map="'+id+'" data-korea-record="'+event.id+'">'+
+   '<time>'+safe(dateText(event))+'</time><strong>'+safe(event.title)+'</strong></button>').join('')+'</div>');
+}
+function visitKoreaMap(id,year,event=null){
+ const theme=koreaThemes[id];
+ if(!theme&&id!=='overview')return;
  if(dialog.open)dialog.close();
  setPlaying(false);
  warFocus=null;
  mediaJourney=null;
- Object.assign(state,{tour:null,returnTo:null,focus:'east',region:'all',icePlace:null,northernTopic:null});
+ Object.assign(state,{tour:null,returnTo:null,focus:'east',region:'all',icePlace:null,northernTopic:null,northernView:'atlas',koreaTheme:id});
  timeMode='fine';
- fineRange=fineWindow(event.year);
+ fineRange=fineWindow(year);
  setRecordPanel(false);
- selectYear(event.year,{event,locate:event.id});
+ selectYear(year,{event});
+ if(event)showEvent(event.id);
+}
+function visitKoreaRecord(theme,id){
+ const event=byId.get(id);
+ if(!event)return;
+ visitKoreaMap(theme,event.year,event);
 }
 function renderSameEra(){
  const war=Boolean(activeWar());
@@ -471,6 +501,10 @@ function render({center=false,announce=true,locate=null}={}){
  renderCultureControls();
  $('#toggle-rivers').hidden=ice;
  $('#northern-controls').hidden=!northernActive();
+ const koreaTopic=$('#korea-map-topic');
+ const showKoreaTopic=state.koreaTheme&&(!ice&&!tour&&!activeWar());
+ koreaTopic.hidden=!showKoreaTopic;
+ if(showKoreaTopic)koreaTopic.textContent=koreaThemes[state.koreaTheme]?.title||'한국사 주제';
  const culture=northernCultureAt(state.year);
  $('#northern-view').textContent=culture&&state.northernView!=='atlas'?culture.name:northernViews[state.northernView];
  const reach=northernInfluenceAt('gojoseon',state.year)||northernInfluenceAt('goguryeo',state.year);
@@ -481,8 +515,9 @@ function render({center=false,announce=true,locate=null}={}){
   yoon:culture?'보라 · 유적 분포':reach?'진한 면 · 강역 / 점선 · 영향권':'추정 경계 · 교류로',
   routes:culture?'보라 · 유적 분포':'점선 · 해륙 교류',
   comparison:culture?'보라 · 유적 분포':'점 · 도성과 중심지 후보',
-  atlas:'채색 · 추정 영토'
+  atlas:''
  }[state.northernView];
+ $('#northern-key').hidden=state.northernView==='atlas';
  $('.map-info').hidden=ice;
  $('#open-ice').classList.toggle('ice-active',ice);
  renderWarControls();
@@ -583,11 +618,14 @@ function showEvent(id,track){
  const [,label]=laneById.get(event.region);
  const ref=sources[event.source]||(event.source?['참고 자료',event.source]:null);
  historyDetail=event;
+ const theme=Object.hasOwn(koreaThemes,state.koreaTheme)&&koreaThemes[state.koreaTheme].ids.includes(id)?state.koreaTheme:
+  Object.entries(koreaThemes).find(([,item])=>item.ids.includes(id))?.[0];
+ const themeLink=theme?'<button type="button" data-korea-theme="'+theme+'">'+safe(koreaThemes[theme].title)+'</button>':'';
  showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+branchEntry()+
   detailPhotoMarkup({record:event,query:event.title})+'<p>'+safe(event.detail)+'</p>'+contextualActions()+'<div class="modal-actions">'+
   '<button type="button" data-go-event="'+event.id+'"'+(track?' data-record-track="'+track+'"':'')+'>이 연도로 이동</button>'+
   (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+
-  '<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+sourceLink(ref)+'</div>');
+  themeLink+'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+sourceLink(ref)+'</div>');
 }
 function showRegionStory(key){
  const track=regionById.get(key);
@@ -912,6 +950,7 @@ function visitYear(year){
 $('#open-regions').onclick=showRegions;
 $('#open-cultures').onclick=()=>Object.hasOwn(culturalRegions,state.focus)?showCultureRegion(state.focus):showCultureIndex();
 $('#open-korean-history').onclick=showKoreanHistory;
+$('#korea-map-topic').onclick=()=>koreaThemes[state.koreaTheme]?showKoreaTheme(state.koreaTheme):showKoreanHistory();
 $('#choose-era').onclick=showChapters;
 $('#open-wars').onclick=()=>showWars(activeWar()?warFocus.id:null);
 $('#war-exit').onclick=()=>{warFocus=null;timeMode='fine';chooseRegion('all');};
@@ -987,9 +1026,13 @@ document.addEventListener('submit',e=>{
   ?'<button type="button" data-ice-guide>인류의 이동과 빙하기 지도</button>':'';
  const buyeoLink=/부여|송화강|송눈|눈강|대안|다안|농안|지린/.test(input.value)
   ?'<button type="button" data-buyeo>부여 시대와 지도</button>':'';
+ const koreaTopics=[[/독도|울릉|우산국|동해/,'dokdo'],[/만주|간도|정계비/,'gando'],
+  [/발해|크라스키노|데와|알래스카|베링해협/,'north'],[/나제|백제.*신라|신라.*백제/,'alliance']];
+ const thematicLinks=koreaTopics.filter(([pattern])=>pattern.test(input.value)).map(([,id])=>
+  '<button type="button" data-korea-theme="'+id+'">'+safe(koreaThemes[id].title)+'</button>').join('');
  const mediaLinks=mediaSearchLinks(parts);
- $('#search-results').innerHTML=link+buyeoLink+iceLink+northeastIceLink+mediaLinks+
-  (matches.length?matches.map(record).join(''):mediaLinks?'':'<p>검색 결과가 없어요. 다른 단어로 찾아보세요.</p>');
+ $('#search-results').innerHTML=link+buyeoLink+iceLink+northeastIceLink+thematicLinks+mediaLinks+
+  (matches.length?matches.map(record).join(''):mediaLinks||thematicLinks?'':'<p>검색 결과가 없어요. 다른 단어로 찾아보세요.</p>');
 });
 document.addEventListener('click',e=>{
  const button=e.target.closest('button');
@@ -1019,6 +1062,11 @@ document.addEventListener('click',e=>{
  if('gojoseon' in d)northernSeriesGuide('gojoseon');
  if('koreanHistory' in d)showKoreanHistory();
  if(d.koreanStop)visitKoreanHistory(d.koreanStop);
+ if(d.koreaTheme)showKoreaTheme(d.koreaTheme);
+ if(d.koreaMap){
+  if(d.koreaRecord)visitKoreaRecord(d.koreaMap,d.koreaRecord);
+  else if(Object.hasOwn(koreaThemes,d.koreaMap))visitKoreaMap(d.koreaMap,koreaThemes[d.koreaMap].year);
+ }
  if(d.northGuide)northernSeriesGuide(d.northGuide);
  if(d.northYear)visitNorthern(d.northTopic,Number(d.northYear));
  if(d.ancientEuropeYear){
@@ -1064,6 +1112,10 @@ document.addEventListener('click',e=>{
  }
  if(d.goEvent){
   const event=byId.get(d.goEvent);
+  if(state.koreaTheme){
+   visitKoreaMap(state.koreaTheme,event.year);
+   return;
+  }
   dialog.close();
   state.tour=null;
   state.returnTo=null;
@@ -1142,6 +1194,13 @@ if(atlasParams.has('prehistory')){
 else if(linkedKorea==='timeline'){
  render({announce:false});
  showKoreanHistory();
+}
+else if(linkedKorea==='map'){
+ const key=atlasParams.get('theme');
+ const theme=Object.hasOwn(koreaThemes,key)?koreaThemes[key]:null;
+ const requested=parseYear(atlasParams.get('year')||'');
+ const year=Number.isInteger(requested)&&requested>=startYear&&requested<=endYear&&requested!==0?requested:theme?.year??state.year;
+ visitKoreaMap(theme?key:'overview',year);
 }
 else if(koreanHistoryStops.some(([id])=>id===linkedKorea))visitKoreanHistory(linkedKorea);
 else if(Object.hasOwn(regionalExplore,linkedRegion)||Object.hasOwn(culturalRegions,linkedRegion)){

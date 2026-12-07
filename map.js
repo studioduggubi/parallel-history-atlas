@@ -96,7 +96,8 @@ function drawMap(){
  if(state.year<-1000)activeCultures.sort((a,b)=>Math.abs(byId.get(a.id).year-state.year)-Math.abs(byId.get(b.id).year-state.year));
  const cultureIds=new Set(activeCultures.map(marker=>marker.id));
  const hideCulturalRecord=!state.tour&&!war;
- const markers=rows.filter(row=>!(hideCulturalRecord&&cultureIds.has(row.event?.id))||state.id===row.event?.id)
+ const markers=rows.filter(row=>!(state.koreaTheme&&row.key==='kr'))
+  .filter(row=>!(hideCulturalRecord&&cultureIds.has(row.event?.id))||state.id===row.event?.id)
   .filter(row=>row.key!=='kr'||(!regionalCloseup&&(!cultureEvent||cultureEvent!==row.event?.id))).map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
   .filter(({row,geo})=>geo&&front(geo)&&(state.focus==='all'||stopAt()||row.key==='kr'||row.event?.id===state.id||d3.geoDistance(focusRegion().center,geo)<=.7));
  const recordPoints=markers.map(({geo})=>projection(geo));
@@ -113,6 +114,7 @@ function drawMap(){
  drawCulturePoints(culturePoints);
  gojoseonMapPoints=showRegionalMap?[]:drawGojoseon(projection,front,polities);
  drawNorthernMap(draw,projection,front,regionalLayers);
+ drawKoreaMap(draw,projection,front,[...marked,...labels,...northernHits.map(({x,y})=>[x,y])]);
  drawAtlasRiverLabels(rivers,projection,front,[...marked,...labels,...northernHits.map(({x,y})=>[x,y])]);
 
  mapLines=[];mapPoints=[];
@@ -200,37 +202,23 @@ function drawCulturePoints(points){
 function drawGojoseon(projection,front,polities){
  if(state.year<-500||state.year>-109||state.tour||!territoryState.on)return [];
  if(!['east','all'].includes(state.focus))return [];
- const polity=polities.find(entry=>entry.name==='Gojoseon');
- const points=polity?[[125.75,39.03]]:[[122.55,41.18],[125.75,39.03]];
- const placed=[];
- for(const [index,geo] of points.entries()){
-  if(!front(geo))continue;
-  const [x,y]=projection(geo);
-  if(x<8||x>mapWidth-8||y<10||y>mapHeight-10)continue;
-  if(!polity){
-   context.beginPath();
-   context.arc(x,y,mapState.scale>2?10:6,0,Math.PI*2);
-   context.setLineDash([3,2]);
-   context.strokeStyle='#f9df9d';
-   context.lineWidth=1.6;
-   context.stroke();
-   context.setLineDash([]);
-  }
-  if(index===points.length-1||mapState.scale>2){
-   const label=polity?'고조선':index===0?'요동 · 관련 지역':'고조선 · 평양 일대';
-   context.textAlign='right';
-   context.textBaseline='middle';
-   context.font='800 14px sans-serif';
-   context.strokeStyle='#172d32';
-   context.lineWidth=4;
-   context.strokeText(label,x-12,y+18);
-   context.fillStyle='#ffe7a9';
-   context.fillText(label,x-12,y+18);
-   placed.push([x-29,y+18]);
-  }
-  if(!polity)placed.push([x,y]);
- }
- return placed;
+ if(!state.koreaTheme||polities.some(entry=>entry.name==='Gojoseon'))return [];
+ const geo=[125.75,39.03];
+ if(!front(geo))return [];
+ const [x,y]=projection(geo);
+ if(x<8||x>mapWidth-115||y<165||y>mapHeight-167)return [];
+ context.beginPath();
+ context.arc(x,y,4,0,Math.PI*2);
+ context.fillStyle='#d9d7b8';
+ context.fill();
+ context.font='700 12px sans-serif';
+ context.textAlign='left';
+ context.textBaseline='middle';
+ context.strokeStyle='#172d32';
+ context.lineWidth=3;
+ context.strokeText('고조선 관련 지역',x+8,y);
+ context.fillText('고조선 관련 지역',x+8,y);
+ return [[x,y],[x+42,y]];
 }
 function resizeMap() {
  const rect=canvas.getBoundingClientRect();
@@ -328,6 +316,11 @@ function pick(event){
  const [x,y]=relativePoint(event);
  const distance=([xx,yy])=>Math.hypot(xx-x,yy-y);
  const hit=mapPoints.map(p=>({p,distance:distance([p.x,p.y])})).filter(p=>p.distance<12).sort((a,b)=>a.distance-b.distance)[0];
+ if(pickKoreaMap(x,y)){
+  closeTerritory();
+  hideExpandedRecord();
+  return;
+ }
  const culture=culturePoints.find(point=>distance([point.x,point.y])<14);
  if(culture){
   closeTerritory();
@@ -536,7 +529,8 @@ function centerComparison(id){
   Object.assign(mapState,{lon,lat,scale:scale*(mapState.mode==='flat'?1.34:1)});
   return;
  }
- if(!id&&northernActive()&&(state.northernTopic||state.focus==='east')){
+ if(!state.tour&&state.koreaTheme){Object.assign(mapState,koreaCamera());return;}
+ if(!id&&northernActive()&&state.northernTopic){
   const stage=northeastStages.balhae[0].from<=state.year
    ?northeastStageAt('balhae',state.year):northeastStageAt('goguryeo',state.year);
   const culture=northernCultureAt(state.year);

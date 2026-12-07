@@ -1,6 +1,111 @@
 // Historical spans and transitions are separate from map-snapshot years.
 const rusSource='https://www.encyclopediaofukraine.com/display.asp?linkpath=';
 const polityHistories={
+ Mahan:{
+  period:'초기 철기~삼국시대 초 · 여러 소국이 서로 다른 시기에 재편',
+  before:'한반도 중서부와 서남부에 여러 소국이 자리 잡았습니다. 『삼국지』는 목지국과 백제국을 비롯한 소국들을 전합니다.',
+  after:'한강 유역의 백제가 성장하면서 여러 소국이 편입됐습니다. 영산강 유역의 옹관묘처럼 지역마다 다른 전통이 이어졌습니다.',
+  modern:'오늘날 경기 남부·충청·전라 여러 지역의 취락과 무덤을 통해 살펴볼 수 있습니다.',
+  sources:[sources.samhanAtlas]
+ },
+ Jinhan:{
+  period:'원삼국시대 · 3세기 문헌에 여러 소국이 등장',
+  before:'한반도 동남부에 여러 소국이 자리했고 경주 일대에 사로국이 있었습니다.',
+  after:'사로국을 중심으로 세력이 확대되며 신라가 성장했습니다.',
+  modern:'경주와 영남 동부의 초기 취락·무덤이 주요 자료입니다.',
+  sources:[sources.samhanAtlas,sources.sillaAtlas]
+ },
+ Byeonhan:{
+  period:'원삼국시대 · 3세기 문헌에 여러 소국이 등장',
+  before:'낙동강 하류와 남해안 부근에 여러 소국이 있었고 김해 일대에 구야국이 자리했습니다.',
+  after:'금관가야 등 여러 가야 정치체가 이 지역에서 성장했습니다. 형성과 통합의 시기는 지역마다 달랐습니다.',
+  modern:'김해 등 낙동강 유역과 남해안의 무덤·철기·수입품을 통해 교류를 살펴볼 수 있습니다.',
+  sources:[sources.samhanAtlas,sources.gayaAtlas]
+ },
+ 'Dong-okjeo':{
+  period:'삼국시대 이전~초기 · 지역마다 고구려 편입 시기가 다름',
+  before:'함흥평야 등 동해안에 자리한 여러 집단이 옥저로 기록됐습니다.',
+  after:'남옥저는 고구려에 편입됐습니다. 북쪽 집단의 정치적 경로와 편입 시기는 별도로 봐야 합니다.',
+  modern:'주요 거론 지역은 오늘날 함경도 일대입니다.',
+  sources:[sources.okjeoAtlas]
+ },
+ Dongye:{
+  period:'삼국시대 초기 · 3세기 문헌에 읍락과 풍속이 기록됨',
+  before:'한반도 동해안 중부의 여러 읍락을 가리킵니다. 문헌에 제천 행사인 무천과 책화가 나옵니다.',
+  after:'고구려와 신라가 세력을 넓히면서 동해안의 여러 지역이 시차를 두고 재편됐습니다.',
+  modern:'오늘날 강원도 북부와 그 주변 동해안의 옛 주민사를 살피는 단서입니다.',
+  sources:[sources.dongyeAtlas,sources.okjeoAtlas]
+ },
+ Silla:{
+  period:'기원전 57년(건국 전승)~935년',
+  before:'경주 일대 사로국이 성장했습니다. 5세기에는 백제와 동맹을 맺고, 6세기에는 가야와 한강 유역으로 세력을 넓혔습니다.',
+  after:'7세기 후반 한반도 중남부의 통치가 확대됐습니다. 후기에는 후백제와 후고구려가 등장했고 935년 경순왕이 고려에 귀부했습니다.',
+  modern:'경주에 왕경·고분·사찰 유적이 남아 있습니다.',
+  sources:[sources.sillaAtlas,sources.najeAtlas,sources.laterThreeAtlas]
+ },
+ 'Unified Silla':{
+  period:'676~935년 · 나당전쟁 종결 이후를 가리키는 통상적 구분',
+  before:'백제·고구려 멸망과 나당전쟁 뒤 신라는 한반도 중남부를 통치했습니다. 북쪽에서는 발해가 성장했습니다.',
+  after:'후백제와 후고구려가 성장한 뒤 935년 신라 왕실이 고려에 귀부했습니다.',
+  modern:'경주 왕경과 불교 유적, 동아시아 교역에 남긴 흔적이 전해집니다.',
+  sources:[sources.sillaAtlas,sources.laterThreeAtlas]
+ },
+ 'Gaya Confederacy':{
+  period:'1~6세기 · 여러 정치체가 서로 다른 시기에 성장',
+  before:'변한 지역을 포함한 낙동강 유역과 남해안에 김해의 금관가야, 함안의 아라가야, 고령의 대가야 등 여러 중심이 성장했습니다.',
+  after:'금관가야는 532년 신라에 귀부했고 대가야는 562년 신라에 병합됐습니다.',
+  modern:'김해 대성동·함안 말이산·고령 지산동 등 여러 고분군이 분포합니다.',
+  sources:[sources.gayaAtlas,sources.gayaMapAtlas]
+ },
+ Hubaekje:{
+  period:'900~936년',
+  before:'신라 말 견훤이 완산주에서 후백제를 세웠습니다. 백제의 이름을 내걸고 서남부를 중심으로 세력을 넓혔습니다.',
+  after:'왕실 내부의 갈등으로 견훤이 고려로 넘어갔고 936년 고려가 후백제를 무너뜨렸습니다.',
+  modern:'완산주는 오늘날 전주 일대입니다.',
+  sources:[sources.laterThreeAtlas]
+ },
+ Taebong:{
+  period:'901~918년 · 후고구려에서 마진·태봉으로 국호 변경',
+  before:'궁예가 송악을 바탕으로 후고구려를 세우고 철원으로 옮겼습니다. 911년 국호를 태봉으로 바꿨습니다.',
+  after:'918년 왕건이 궁예를 대신해 고려를 세웠습니다.',
+  modern:'옛 도읍은 오늘날 철원 일대의 접경 지역에 자리했습니다.',
+  sources:[sources.laterThreeAtlas]
+ },
+ Tamna:{
+  period:'삼국시대 무렵~1105년 고려의 군현 편입',
+  before:'제주에서 성주와 왕자 등 현지 지배층이 권력을 갖고 한반도와 교류했습니다.',
+  after:'고려의 통제가 점차 확대됐고 1105년 탐라는 군현에 편입됐습니다. 현지 지배층의 일부 권한은 이후에도 이어졌습니다.',
+  modern:'오늘날 제주도의 옛 정치체입니다.',
+  sources:[sources.tamnaAtlas]
+ },
+ 'Korean Empire':{
+  period:'1897~1910년',
+  before:'고종이 황제에 즉위하고 조선의 국호를 대한제국으로 바꿨습니다.',
+  after:'1905년 일본이 대한제국의 외교권을 빼앗았고 1910년 강제로 병합했습니다.',
+  modern:'서울의 황궁과 관보에 관련 기록이 남습니다. 1900년 칙령 제41호는 울도군 관할을 명시했습니다.',
+  sources:[sources.dokdo1900Atlas,sources.gandoTreatyAtlas]
+ },
+ 'Japanese Korea':{
+  period:'1910~1945년',
+  before:'일본이 대한제국을 강제 병합하고 조선총독부를 설치했습니다.',
+  after:'3·1운동과 국내외 독립운동이 이어졌습니다. 일본 패전으로 광복한 뒤 한반도는 미군과 소련군의 점령 아래 놓였습니다.',
+  modern:'독립운동 기록은 한반도뿐 아니라 만주와 연해주 등에도 남아 있습니다.',
+  sources:[sources.gandoMovementAtlas,sources.korea1948Atlas]
+ },
+ 'Republic of Korea':{
+  period:'1948년~현재 · 정부 수립 기준',
+  before:'1945년 광복과 미·소 점령을 거쳐 1948년 8월 15일 대한민국 정부가 출범했습니다.',
+  after:'6·25 전쟁과 정전, 산업화, 민주화 운동과 1987년 헌법 개정을 거쳤습니다.',
+  modern:'수도는 서울입니다. 동해의 독도는 대한민국 경상북도 울릉군이 관할합니다.',
+  sources:[sources.korea1948Atlas,sources.dokdoTodayAtlas]
+ },
+ "Democratic People's Republic of Korea":{
+  period:'1948년~현재',
+  before:'1945년 광복 뒤 소련군이 주둔한 한반도 북부에서 1948년 9월 정부가 수립됐습니다.',
+  after:'1950년 북한의 남침으로 6·25 전쟁이 시작됐고 1953년 정전협정이 체결됐습니다.',
+  modern:'수도는 평양입니다.',
+  sources:[sources.korea1948Atlas]
+ },
  Xiongnu:{
   period:'기원전 209년경~1세기 말 · 초원 제국 기준',
   before:'묵특(모둔) 선우가 몽골 고원과 그 주변의 여러 집단을 연맹으로 묶었습니다. 더 앞선 흉노 집단도 중국 문헌에 등장합니다.',

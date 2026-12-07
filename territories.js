@@ -95,12 +95,13 @@ const linkedPolity = atlasParams.get('polity');
 let openedLinkedPolity = false;
 function showTerritoryDetail(entry,{films=false,branches=false}={}){
  const title=territoryName(entry.name);
- const history=Object.hasOwn(polityHistories,entry.name)?polityHistories[entry.name]:null;
+ const key=koreanPolityKey(entry.name);
+ const history=Object.hasOwn(polityHistories,key)?polityHistories[key]:null;
  const profile=polityProfiles.find(item=>item.name===entry.name&&item.from<=state.year&&state.year<=item.to);
  const story=europeanPolity(entry,state.year)||ancientEuropeanPolities.find(item=>
   item.names.includes(entry.name)&&item.from<=state.year&&state.year<=item.to);
  const refs=[...(history?.sources||[]),...(profile?.references||story?.refs.map(id=>sources[id])||[])];
- const records=(story?.records||[]).map(id=>byId.get(id)).filter(Boolean);
+ const records=(koreaRelatedPolities.get(key)||story?.records||[]).map(id=>byId.get(id)).filter(Boolean);
  const ref=entry.source?sources[entry.source]:['Cliopatria · 역사 지도 자료','https://doi.org/10.1038/s41597-025-04516-9'];
  const detail=profile?.detail||story?.detail||entry.note||'';
  const [lon,lat]=entry.center;
@@ -291,6 +292,7 @@ function mapTerritories(){
  const selectionLimit=zoom<2?24:zoom<3?60:Infinity;
  let kept=0;
  return active.filter(entry=>{
+  if(state.koreaTheme&&koreaRelatedPolities.has(koreanPolityKey(entry.name)))return true;
   if(featuredPolities.has(entry.name)&&entry.area>10000)return true;
   if(entry.area<minArea||kept>=selectionLimit)return false;
   kept++;
@@ -327,12 +329,13 @@ function drawMapLabels(polities,projection,front,markers,sites=[]){
    if(mapState.scale>=item.min)label(item.name,item.point,true);
   }
  }
- const distinct=entry=>featuredPolities.has(entry.name)||Boolean(activeWar()&&(warPolityPriority.has(entry.name)||entry.occupied));
+ const distinct=entry=>featuredPolities.has(entry.name)||Boolean(state.koreaTheme&&koreaRelatedPolities.has(koreanPolityKey(entry.name)))||
+  Boolean(activeWar()&&(warPolityPriority.has(entry.name)||entry.occupied));
  const prominent=polities.filter(distinct);
  for(const entry of [...prominent,...polities.filter(entry=>!distinct(entry))]){
   if(mapState.scale<4&&entry.area<85000/Math.max(1,mapState.scale/2)**2&&!distinct(entry))continue;
   const name=territoryName(entry.name);
-  if(!name||entry.name==='Gojoseon')continue;
+  if(!name)continue;
   const point=projection(entry.center);
   const markerNearby=markers.some(([x,y])=>Math.abs(x-point[0])<55&&Math.abs(y-point[1])<19);
   const geo=markerNearby?projection.invert([point[0],point[1]-21]):entry.center;
