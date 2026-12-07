@@ -88,13 +88,25 @@ function chooseRegion(id){
  setPlaying(false);
  render({center:true});
 }
-function iceActive(){return !state.tour&&isIceYear(state.year);}
+function iceLimit(){return state.icePlace==='northeast'?northeastIceEndYear:iceEndYear;}
+function iceActive(){return !state.tour&&isIceYear(state.year,iceLimit());}
+let showBaikalHypothesis=false;
 function iceGuide(){
  const stops=icePeriods.map(({year,label,summary})=>
   '<button type="button" class="ice-stop" data-ice-year="'+year+'"><small>'+safe(yearText(year))+'</small><strong>'+
   safe(label)+'</strong><span>'+safe(summary)+'</span></button>').join('');
- showPanel('인류의 이동과 빙하기','<p>아프리카에서 시작해 유라시아, 사훌, 아메리카로 이어지는 현생 인류의 흔적을 살펴보세요.</p>'+
+ showPanel('인류의 이동과 빙하기','<div class="modal-actions"><button type="button" data-northeast-ice-guide>동북아 선사 탐방</button></div>'+
   '<div class="trail-link">'+stops+'</div>'+iceMethod());
+}
+function northeastIceGuide(){
+ const stops=northeastIceStops.map(({year,id,label,summary})=>
+  '<button type="button" class="ice-stop" data-northeast-ice-year="'+year+'"><small>'+safe(dateText(byId.get(id)))+
+  '</small><strong>'+safe(label)+'</strong><span>'+safe(summary)+'</span></button>').join('');
+ showPanel('동북아의 선사 인구 이동','<p>바이칼·아무르·연해주·한반도의 석기와 고대 DNA를 시간순으로 비교하세요.</p>'+
+  '<div class="trail-link">'+stops+'</div>'+
+  '<details><summary>지도에 표시한 연구와 윤명철의 견해</summary>'+
+  '<p>짧은 청록 점선은 고대 DNA 연구에서 비교한 지역을 잇습니다. 이동 방향과 경유지는 여전히 연구 중입니다. 보라색 점선은 바이칼과 한반도를 연관 지어 보는 윤명철의 관점에서 비교할 지역을 그린 개략도입니다.</p>'+
+  '<div class="modal-actions">'+['koreaPalaeolithic','baikalDna','amurDna','primoryeDna','koreaNeolithicDna','yoonBaikal'].map(key=>sourceLink(sources[key])).join('')+'</div></details>');
 }
 function iceMethod(){
  return '<details><summary>해안선과 점선의 근거</summary><p>금색은 현재 바다인 곳 중 당시 해수면에서 드러났을 것으로 추정한 땅입니다. 전 지구 평균 해수면과 오늘날의 지형·수심을 대조한 지도라 지역별 해수면, 빙상 두께, 옛 강줄기는 반영하지 못합니다. 점선은 여러 연구에서 논의되는 확산 방향을 그린 개략도입니다. 지도에서 유적을 누르면 실제 증거와 연대를 읽을 수 있습니다.</p><p>'+
@@ -109,17 +121,21 @@ function showIcePlaces(){
 function visitIcePeriod(year){
  const stop=icePeriods.find(item=>item.year===year);
  if(!stop)return;
+ openIceMap(stop,stop.place);
+}
+function openIceMap(stop,place){
  if(dialog.open)dialog.close();
+ warFocus=null;
  state.tour=null;
  state.returnTo=null;
  state.region='all';
  state.focus='all';
  state.northernTopic=null;
- state.icePlace=stop.place;
+ state.icePlace=place;
  timeMode='ice';
  setPlaying(false);
  setRecordPanel(false);
- selectYear(year,{event:byId.get(stop.id)});
+ selectYear(stop.year,{event:byId.get(stop.id)});
 }
 function visitIcePlace(id){
  if(!iceActive()||!icePlaces[id])return;
@@ -298,8 +314,13 @@ function recordSet({worldwide=false}={}){
  const chapter=currentChapter();
  const current=byId.get(state.id);
  const isChapterYear=state.year===chapter.year;
+ const northeast=iceActive()&&state.icePlace==='northeast';
  const korean=current?.region==='kr'?current:
-  (state.year>=-26000&&state.year<-17000?byId.get('yellow-shelf'):
+  (northeast?(state.year>=-4100?byId.get('korea-neolithic-dna'):
+   state.year>=-8000?byId.get('gosan'):
+   state.year>=-26000&&state.year<-17000?byId.get('yellow-shelf'):
+   state.year>=-43000?byId.get('korea-upper-palaeolithic'):byId.get('kr-stone')):
+   state.year>=-26000&&state.year<-17000?byId.get('yellow-shelf'):
    state.year>=-900&&state.year<-500?byId.get('goj-network'):
    state.year>=-300&&state.year<-194?byId.get('goj-yan-frontier'):
    state.year>=-500&&state.year<-300?byId.get('goj-early'):
@@ -446,6 +467,7 @@ function render({center=false,announce=true,locate=null}={}){
  const ice=iceActive();
  $('.ice-tools').hidden=Boolean(tour);
  $('#ice-controls').hidden=!ice;
+ $('#baikal-hypothesis').hidden=state.icePlace!=='northeast'||state.year<-14000;
  renderCultureControls();
  $('#toggle-rivers').hidden=ice;
  $('#northern-controls').hidden=!northernActive();
@@ -784,13 +806,13 @@ function fineWindow(year){
 function syncYearSlider(date){
  if(!fineRange||state.year<fineRange[0]||state.year>fineRange[1])fineRange=fineWindow(state.year);
  const [start,end]=fineRange;
- const ice=isIceYear(state.year);
+ const ice=iceActive();
  if(timeMode==='ice'&&!ice||timeMode==='war'&&!activeWar())timeMode='fine';
  const war=timeMode==='war'?activeWar():null;
  const fine=timeMode==='fine';
  const glacial=timeMode==='ice';
  yearSlider.min=String(war?war.start:glacial?startYear:fine?start:0);
- yearSlider.max=String(war?war.end:glacial?iceEndYear:fine?end:5000);
+ yearSlider.max=String(war?war.end:glacial?iceLimit():fine?end:5000);
  yearSlider.step=glacial?'100':'1';
  if(!sliderFrame)yearSlider.value=String(fine||glacial||war?state.year:Math.round(interpolate(state.year,0,1)*5));
  yearSlider.setAttribute('aria-valuetext',date);
@@ -802,9 +824,9 @@ function syncYearSlider(date){
  $('#range-start').textContent=yearText(war?war.start:fine?start:startYear);
  const midpoint=Math.round((start+end)/2);
  $('#range-mid').textContent=fine?(midpoint===0?'기원전·서기':yearText(midpoint)):'전체 시간';
- $('#range-end').textContent=yearText(war?war.end:glacial?iceEndYear:fine?end:endYear);
+ $('#range-end').textContent=yearText(war?war.end:glacial?iceLimit():fine?end:endYear);
  if(war)$('#range-mid').textContent=war.name;
- if(glacial)$('#range-mid').textContent='빙하기 해수면 변화';
+ if(glacial)$('#range-mid').textContent=state.icePlace==='northeast'?'동북아 선사 탐방':'빙하기 해수면 변화';
  time.forEach(button=>{
   if(button.dataset.timeMode==='ice')button.hidden=!ice;
   button.setAttribute('aria-pressed',button.dataset.timeMode===timeMode);
@@ -895,6 +917,12 @@ $('#open-wars').onclick=()=>showWars(activeWar()?warFocus.id:null);
 $('#war-exit').onclick=()=>{warFocus=null;timeMode='fine';chooseRegion('all');};
 $('#northern-view').onclick=showNorthernViews;
 $('#open-ice').onclick=iceGuide;
+$('#northeast-ice').onclick=northeastIceGuide;
+$('#baikal-hypothesis').onclick=()=>{
+ showBaikalHypothesis=!showBaikalHypothesis;
+ $('#baikal-hypothesis').setAttribute('aria-pressed',showBaikalHypothesis);
+ scheduleMap();
+};
 $('#open-period-media').onclick=()=>showPeriodMedia();
 $('#ice-places').onclick=showIcePlaces;
 for(const [key,button] of Object.entries({coast:$('#ice-coast'),routes:$('#ice-routes')})){
@@ -953,12 +981,14 @@ document.addEventListener('submit',e=>{
   return parts.every(part=>fields.includes(part));
  });
  const link=/고조선|위만조선|단군/.test(input.value)?'<button type="button" data-gojoseon>고조선 시대와 지도</button>':'';
+ const northeastIceLink=/바이칼|아무르|연해주|살히트|톈위안|텐위안|수양개/.test(input.value)
+  ?'<button type="button" data-northeast-ice-guide>동북아 선사 탐방</button>':'';
  const iceLink=/빙하기|인류|사피엔스|서해|도거랜드|베링|사훌|순다/.test(input.value)
   ?'<button type="button" data-ice-guide>인류의 이동과 빙하기 지도</button>':'';
  const buyeoLink=/부여|송화강|송눈|눈강|대안|다안|농안|지린/.test(input.value)
   ?'<button type="button" data-buyeo>부여 시대와 지도</button>':'';
  const mediaLinks=mediaSearchLinks(parts);
- $('#search-results').innerHTML=link+buyeoLink+iceLink+mediaLinks+
+ $('#search-results').innerHTML=link+buyeoLink+iceLink+northeastIceLink+mediaLinks+
   (matches.length?matches.map(record).join(''):mediaLinks?'':'<p>검색 결과가 없어요. 다른 단어로 찾아보세요.</p>');
 });
 document.addEventListener('click',e=>{
@@ -1014,6 +1044,11 @@ document.addEventListener('click',e=>{
  }
  if('iceGuide' in d)iceGuide();
  if(d.iceYear)visitIcePeriod(Number(d.iceYear));
+ if('northeastIceGuide' in d)northeastIceGuide();
+ if(d.northeastIceYear){
+  const stop=northeastIceStops.find(item=>item.year===Number(d.northeastIceYear));
+  if(stop)openIceMap(stop,'northeast');
+ }
  if(d.icePlace)visitIcePlace(d.icePlace);
  if(d.focusRegion)chooseRegion(d.focusRegion);
  if(d.regionTimeline)showRegionalTimeline(d.regionTimeline);
@@ -1090,7 +1125,12 @@ const linkedNorthernTopic=atlasParams.get('north');
 const linkedRegion=atlasParams.get('region');
 const linkedWar=atlasParams.get('war');
 const linkedKorea=atlasParams.get('korea');
-if(Object.hasOwn(warCampaigns,linkedWar)){
+if(atlasParams.has('prehistory')){
+ const year=parseYear(atlasParams.get('year')||'');
+ const stop=northeastIceStops.find(item=>item.year===year)||northeastIceStops[3];
+ openIceMap(stop,'northeast');
+ if(atlasParams.get('prehistory')==='guide')window.addEventListener('DOMContentLoaded',northeastIceGuide,{once:true});
+}else if(Object.hasOwn(warCampaigns,linkedWar)){
  const campaign=warCampaigns[linkedWar];
  const year=Number(atlasParams.get('year'));
  visitWar(linkedWar,year>=campaign.start&&year<=campaign.end&&Number.isInteger(year)?year:campaign.defaultYear,atlasParams.get('theater')||'europe');

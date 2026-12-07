@@ -526,7 +526,8 @@ function centerComparison(id){
  }
  const icePlace=iceActive()&&icePlaces[state.icePlace];
  if(icePlace){
-  Object.assign(mapState,{lon:icePlace.lon,lat:icePlace.lat,scale:icePlace.scale});
+  const scale=state.icePlace==='northeast'&&mapState.mode==='flat'?icePlace.scale*1.35:icePlace.scale;
+  Object.assign(mapState,{lon:icePlace.lon,lat:icePlace.lat,scale});
   return;
  }
  const stop=stopAt();

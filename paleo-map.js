@@ -29,8 +29,15 @@ function paintPaleoCoast(draw) {
  const overlays=iceLayers.coast
   ?(depth?(geometry?'금색 · 드러난 땅':geometry===false?'해안선 자료를 불러오지 못했어요':'해안선 불러오는 중'):'현재에 가까운 해안')
   :'현재 해안선';
- const layers=[level,overlays];
- if(iceLayers.routes)layers.push('점선 · 추정 이동 방향');
+ const regional=state.icePlace==='northeast';
+ const layers=[level,regional&&geometry?'금색 · 옛 육지':overlays];
+ if(iceLayers.routes){
+  if(regional){
+   layers.push('● 고대 DNA · ◆ 석기');
+   if(state.year>=-14000)layers.push('청록 점선 · DNA 비교');
+   if(showBaikalHypothesis&&state.year>=-14000)layers.push('보라 점선 · 이동 견해');
+  }else layers.push('점선 · 추정 이동 방향');
+ }
  if(state.icePlace==='bering'&&state.year>=-46000&&state.year<-35700){
   layers.push('이 시기 베링해협이 열려 있었다는 퇴적물 증거가 있어요');
  }
@@ -60,6 +67,7 @@ function paintIceRoutes(draw,projection,front) {
  }
  if(iceLayers.routes){
   for(const route of iceRoutes){
+   if(state.icePlace==='northeast')continue;
    if(state.year<route.year)continue;
    context.setLineDash([4,5]);
    draw({type:'LineString',coordinates:route.points},null,'#112a33aa',3.4);
@@ -86,22 +94,55 @@ function paintIceRoutes(draw,projection,front) {
    context.strokeStyle='#86ede4';
    context.stroke();
   }
-  for(const [year,id,label] of icePoints){
+  if(state.icePlace==='northeast'){
+   const {evidence,hypothesis}=northeastConnections;
+   const paths=evidence.filter(({from})=>from<=state.year).map(route=>({...route,kind:'evidence'}));
+   if(showBaikalHypothesis&&state.year>=-14000)paths.push({...hypothesis,kind:'hypothesis'});
+   for(const {points,id,kind} of paths){
+    context.setLineDash(kind==='evidence'?[2,6]:[9,6]);
+    draw({type:'LineString',coordinates:points},null,'#142933cc',4);
+    draw({type:'LineString',coordinates:points},null,kind==='evidence'?'#92f2e6':'#e2b5ff',2.2);
+    context.setLineDash([]);
+    for(let i=1;i<points.length;i++){
+     const tween=d3.geoInterpolate(points[i-1],points[i]);
+     for(let t=0;t<1;t+=.13){
+      const geo=tween(t);
+      if(front(geo))iceHoverRoutes.push([projection(geo),id,kind]);
+     }
+    }
+   }
+  }
+  const regionalSites=northeastIceSites.map(row=>[row[1],row[0],...row.slice(-2)]);
+  const visiblePoints=state.icePlace==='northeast'
+   ?[...regionalSites,[-40000,'tianyuan-cave','톈위안','dna']]
+   :[...icePoints,...regionalSites];
+  for(const [year,id,label,kind] of visiblePoints){
    if(state.year<year)continue;
    const geo=locationOf(id);
    if(!front(geo))continue;
    const point=projection(geo);
    if(!inView(point))continue;
    const [x,y]=point;
+   const radius=id===state.id?5.8:4.4;
    context.beginPath();
-   context.arc(x,y,id===state.id?5.8:4.4,0,Math.PI*2);
-   context.fillStyle='#f8e4b2';
+   if(kind==='tool'){
+    context.moveTo(x,y-radius);
+    context.lineTo(x+radius,y);
+    context.lineTo(x,y+radius);
+    context.lineTo(x-radius,y);
+    context.closePath();
+   }else context.arc(x,y,radius,0,Math.PI*2);
+   context.fillStyle=kind==='dna'?'#a7efdf':'#f8e4b2';
    context.fill();
    context.lineWidth=1.6;
    context.strokeStyle='#142933';
    context.stroke();
    caption(label,point,true);
    icePickPoints.push([point,id]);
+  }
+  if(state.icePlace==='northeast'){
+   const lake=projection([108.3,53.35]);
+   if(inView(lake))caption('바이칼호',lake,false);
   }
  }
  if(iceLayers.coast){
@@ -119,14 +160,24 @@ function paintIceRoutes(draw,projection,front) {
 }
 
 function pickIceFeature(distance){
- const point=icePickPoints.find(([xy])=>distance(xy)<11);
+ const point=icePickPoints.filter(([xy])=>distance(xy)<11).sort(([a],[b])=>distance(a)-distance(b))[0];
  if(point){
   showEvent(point[1]);
   return true;
  }
- const route=iceHoverRoutes.find(([xy])=>distance(xy)<7);
+ const route=iceHoverRoutes.filter(([xy])=>distance(xy)<7).sort(([a],[b])=>distance(a)-distance(b))[0];
  if(!route)return false;
+ if(route[2]==='hypothesis'){
+  showPanel('바이칼과 한반도 · 윤명철의 견해','<p>윤명철은 바이칼 주변과 한반도 인구의 역사적 연관을 살펴봤습니다. 이 선은 그 관점에서 비교할 지역을 잇는 개략도입니다. 이동 시기·규모·경유지를 확인할 자료는 더 필요합니다.</p>'+
+   '<div class="modal-actions"><button type="button" data-northeast-ice-guide>유적과 고대 DNA 비교</button>'+sourceLink(sources.yoonBaikal)+'</div>');
+  return true;
+ }
  const event=byId.get(route[1]);
+ if(route[2]==='evidence'){
+  showPanel('고대 DNA에서 비교한 지역','<p>청록 점선은 연구에서 비교한 지역을 잇습니다. 각 지역에서 발견된 인골의 시기와 조상 성분을 눌러 확인할 수 있어요.</p><div class="record-list">'+
+   record(event)+'</div><div class="modal-actions"><button type="button" data-northeast-ice-guide>동북아 선사 탐방</button></div>');
+  return true;
+ }
  showPanel('추정 이동 방향','<p>점선은 유적과 유전 연구를 바탕으로 그린 넓은 방향입니다. 출발지와 경유지, 통과 시기에는 여러 가설이 있습니다.</p>'+
   '<div class="record-list">'+record(event)+'</div>'+iceMethod());
  return true;

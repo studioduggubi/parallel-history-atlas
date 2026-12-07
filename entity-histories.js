@@ -1,6 +1,69 @@
 // Historical spans and transitions are separate from map-snapshot years.
 const rusSource='https://www.encyclopediaofukraine.com/display.asp?linkpath=';
 const polityHistories={
+ Xiongnu:{
+  period:'기원전 209년경~1세기 말 · 초원 제국 기준',
+  before:'묵특(모둔) 선우가 몽골 고원과 그 주변의 여러 집단을 연맹으로 묶었습니다. 더 앞선 흉노 집단도 중국 문헌에 등장합니다.',
+  after:'48년 남·북 흉노로 갈렸습니다. 남흉노는 후한의 북방 변경에 정착했고 그 계통에서 유연이 세운 한·전조가 나왔습니다. 북흉노는 89~91년 전쟁 뒤 초원의 지배력을 잃었고, 이후 선비 세력이 성장했습니다.',
+  modern:'주요 유적은 오늘날 몽골, 중국 북부, 러시아 남부에 있습니다. 유럽 훈족 시기 일부 인골에서 흉노 상층 인골과 유전적 연결이 확인됐습니다.',
+  artifact:'xiongnu-horses',sources:[sources.xiongnu,sources.xiongnuHistory,sources.xiongnuHuns]
+ },
+ 'Southern Xiongnu':{
+  period:'48년~3세기 초 · 남흉노 선우 체제',
+  before:'흉노의 선우 계승 다툼으로 분립했습니다. 50년 무렵 후한 북방의 황허 굴곡 일대로 정착이 시작됐습니다.',
+  after:'3세기 초 조조 시기에 집단이 재편됐습니다. 남흉노 계통의 유연이 304년 한을 세웠고, 이 나라를 한·전조라 부릅니다.',
+  modern:'정착지는 오늘날 중국 내몽골 남부와 산시성(山西) 북부 일대에 걸쳤습니다.',
+  sources:[sources.xiongnuHistory,sources.formerZhao]
+ },
+ 'Former Zhao':{
+  period:'304~329년',
+  before:'서진 말의 혼란 속에 남흉노 계통의 유연이 한을 세웠습니다. 이후 유요가 국호를 조로 바꿨습니다.',
+  after:'329년 후조에 패해 멸망했습니다. 화북에서는 여러 정치체의 경쟁이 계속됐습니다.',
+  modern:'도읍이었던 평양(平陽)과 장안은 오늘날 중국 산시성(山西)의 린펀 일대와 산시성(陝西)의 시안에 해당합니다.',
+  sources:[sources.xiongnuHistory,sources.formerZhao]
+ },
+ 'Roman Empire':{
+  period:'기원전 27년 시작 · 395년 이후 동·서의 흐름을 함께 보기',
+  before:'내전 뒤 옥타비아누스가 아우구스투스 칭호를 받으면서 공화정에서 황제 중심의 통치로 전환했습니다.',
+  after:'395년 이후 동·서 궁정의 경로가 갈렸습니다. 서방 황제권은 통상 476년을 종점으로 보고, 동방은 콘스탄티노폴리스에서 1453년까지 이어졌습니다.',
+  modern:'로마의 건축·법·라틴어와 동로마의 정교회·그리스어 문화는 지중해 여러 지역에 유산을 남겼습니다.',
+  sources:[sources.imperialRome]
+ },
+ 'Inca Empire':{
+  period:'1438년경~1530년대 · 빌카밤바 정권은 1572년까지',
+  before:'쿠스코에서 성장한 잉카는 안데스의 많은 공동체를 통합하며 기존 길과 거점을 넓혔습니다.',
+  after:'스페인 세력이 1533년 쿠스코를 점령한 뒤, 빌카밤바에서 잉카계 정권이 1572년까지 이어졌습니다.',
+  modern:'쿠스코와 안데스 도로망은 오늘날 페루와 인접 국가에 남아 있습니다. 케추아어를 쓰는 공동체도 이어집니다.',
+  artifact:'inca',sources:[['유네스코 · 쿠스코','https://whc.unesco.org/en/list/273/'],['유네스코 · 안데스 도로망','https://whc.unesco.org/en/list/1459/'],sources.vilcabamba]
+ },
+ 'Mali Empire':{
+  period:'13세기~17세기 초 · 전성기와 말기의 범위는 자료에 따라 차이',
+  before:'만데 지역에서 성장해 사하라 이남의 금 생산지와 장거리 교역로를 연결했습니다.',
+  after:'15세기 이후 동부의 여러 거점이 송가이 세력권으로 들어갔고 서쪽의 말리 정치체는 더 오래 이어졌습니다.',
+  modern:'오늘날 말리와 인접한 서아프리카 여러 나라에 걸친 역사입니다. 팀북투는 말리와 송가이 시기를 거친 학문의 중심지입니다.',
+  sources:[sources.sahelEmpires,['유네스코 · 팀북투','https://whc.unesco.org/en/list/119/']]
+ },
+ 'Songhai Empire':{
+  period:'15세기 중엽~1591년 · 제국의 팽창과 주요 도시 장악 시기',
+  before:'가오를 중심으로 성장해 말리 제국이 힘을 잃던 니제르강 중류의 도시들을 장악했습니다.',
+  after:'1591년 모로코 사드 왕조의 침공에 패했습니다. 니제르강 유역의 통치와 교역은 여러 세력으로 재편됐습니다.',
+  modern:'오늘날 말리의 가오와 팀북투에 유산이 남아 있으며, 송가이계 언어는 니제르강 여러 지역에서 쓰입니다.',
+  sources:[sources.sahelEmpires,['유네스코 · 가오의 아스키아 무덤','https://whc.unesco.org/en/list/1139/']]
+ },
+ 'Mayan City-States':{
+  period:'250~900년경 · 고전기 기준, 도시별 차이',
+  before:'메소아메리카 남부에서 먼저 성장한 마야의 도시 전통 위에 여러 왕조가 세워졌습니다.',
+  after:'남부 저지대 일부에서 왕실과 도시 중심이 약해졌고, 유카탄 북부와 과테말라 등에서 다른 중심지가 이어졌습니다.',
+  modern:'오늘날 멕시코 남부, 과테말라, 벨리즈와 인접 지역에 유적이 남아 있습니다. 마야계 언어를 쓰는 여러 공동체도 이어집니다.',
+  sources:[sources.classicMaya,['유네스코 · 티칼','https://whc.unesco.org/en/list/64/']]
+ },
+ 'Aztec Triple Alliance':{
+  period:'1428~1521년',
+  before:'테노치티틀란·텍스코코·틀라코판의 동맹이 멕시코 분지에서 성장했습니다.',
+  after:'1521년 스페인군과 원주민 동맹군이 테노치티틀란을 점령했습니다. 옛 수도 자리에 식민지 수도가 들어섰습니다.',
+  modern:'멕시코시티 중심부 템플로 마요르에서 옛 도시의 유적을 볼 수 있습니다. 나와틀어와 그 언어를 쓰는 공동체도 이어집니다.',
+  sources:[sources.tenochtitlan]
+ },
  Baekje:{
   period:'기원전 18년(건국 전승)~660년',
   before:'한강 유역에서 성장했습니다. 백제 왕실은 부여 계승 의식을 드러냈고 538년 사비로 도읍을 옮기며 국호를 남부여로 바꿨습니다.',

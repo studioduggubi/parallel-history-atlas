@@ -6,6 +6,16 @@ const relations = {
   continuity:['문화의 지속','#446295']
 };
 Object.assign(sources, {
+  xiongnu:['Science Advances · 흉노 제국의 고대 DNA와 지역 사회','https://doi.org/10.1126/sciadv.adf3904'],
+  xiongnuHistory:['Encyclopaedia Iranica · 흉노의 형성과 분립','https://www.iranicaonline.org/articles/xiongnu/'],
+  formerZhao:['케임브리지 중국사 · 오호십육국','https://www.cambridge.org/core/books/cambridge-history-of-china/sixteen-kingdoms/EFA116423191EA9A0895B1BCEDD6B063'],
+  xiongnuHuns:['PNAS · 흉노와 유럽 훈족 시기 인골의 유전적 연결','https://doi.org/10.1073/pnas.2418485122'],
+  imperialRome:['메트로폴리탄 미술관 · 로마 제국','https://www.metmuseum.org/essays/the-roman-empire-27-b-c-393-a-d'],
+  sahelEmpires:['메트로폴리탄 미술관 · 사헬의 예술과 제국들','https://www.metmuseum.org/exhibitions/sahel-art-empire-sahara'],
+  vilcabamba:['Journal of Latin American Studies · 1572년 빌카밤바','https://doi.org/10.1017/S0022216X00011147'],
+  classicMaya:['메트로폴리탄 미술관 · 고전기와 후기 마야의 조각','https://www.metmuseum.org/essays/ancient-maya-sculpture'],
+  petenItza:['American Antiquity · 페텐이차호와 이차 마야의 수도','https://doi.org/10.2307/280599'],
+  tenochtitlan:['멕시코 국립인류학역사연구소 · 테노치티틀란과 삼국동맹','https://lugares.inah.gob.mx/es/node/4833'],
   strait:['국사편찬위원회 · 한반도와 열도의 교섭','https://contents.history.go.kr/front/km/view.do?levelId=km_030_0030_0020_0020'],
   buddhism:['국사편찬위원회 · 일본의 불교 전수','https://contents.history.go.kr/front/nh/print.do?levelId=nh_008_0080_0020&whereStr='],
   seljuq:['메트로폴리탄 미술관 · 아나톨리아의 셀주크','https://www.metmuseum.org/essays/the-art-of-the-seljuq-period-in-anatolia-1081-1307'],
@@ -83,10 +93,10 @@ for (const event of events) {
 }
 const lineage = [
  { title:'한반도와 일본 열도', subtitle:'해협을 건넌 사람들, 서로 다른 정치 질서', eras:[1,2], lead:'삼국·가야와 왜는 외교·교역·이주로 긴밀하게 연결됐습니다. 7세기 전쟁과 재편 뒤에도 발해와 일본, 신라와 일본의 교류가 이어졌습니다.', columns:[['gog','dongs','gaya-wa'],['hyeja','buddha-wa'],['baekgang','tangwar','nara','bal-jp']], links:[[0,0,1,0,'exchange'],[0,1,1,1,'exchange'],[0,2,1,1,'exchange'],[1,1,2,0,'conflict'],[2,0,2,1,'split'],[1,0,2,2,'continuity'],[2,2,2,3,'exchange']] },
- { title:'초원의 튀르크어권', subtitle:'돌궐에서 아나톨리아까지, 이주와 언어의 여러 경로', eras:[1,2,3,4,5,7], lead:'돌궐은 고대 초원의 정치체입니다. 훗날 오구즈계 셀주크는 서쪽으로 이동했고 아나톨리아에서 여러 전통과 만났습니다. 선은 언어·이주의 연결과 지역 재편을 나타냅니다.', columns:[['turk','turksplit'],['orkhon','uyghur','seljuk'],['manzi','rum'],['ottoman-rise','turkey']], links:[[0,0,0,1,'split'],[0,1,1,0,'continuity'],[1,0,1,1,'split'],[1,0,1,2,'continuity'],[1,2,2,0,'conflict'],[2,0,2,1,'split'],[2,1,3,0,'split'],[3,0,3,1,'split']] },
+ { title:'초원의 튀르크어권', subtitle:'돌궐에서 아나톨리아까지, 이주와 언어의 여러 경로', eras:[1,2,3,4,5,7], lead:'돌궐은 고대 초원의 정치체입니다. 훗날 오구즈계 셀주크는 서쪽으로 이동했고 아나톨리아에서 여러 전통과 만났습니다. 선은 언어·이주의 연결과 지역 재편을 나타냅니다.', columns:[['turk','turksplit'],['orkhon','uyghur','seljuk'],['manzi','rum'],['ottoman-rise','turkey']], links:[[0,0,0,1,'split'],[0,1,1,0,'continuity'],[1,0,1,1,'split'],[1,2,2,0,'conflict'],[2,0,2,1,'split'],[2,1,3,0,'split'],[3,0,3,1,'split']] },
  { title:'몽골 제국과 네 갈래', subtitle:'초원에서 중국·중앙아시아·이란·볼가로', eras:[3,4], lead:'13세기 정복 뒤 제국은 여러 칸국으로 분화했습니다. 원이 중국에서 물러난 뒤에도 몽골 세력과 교역망은 각 지역에서 서로 다른 형태로 이어졌습니다.', columns:[['mongol'],['yuan','chag','il','horde'],['northern','bagfall'],['ming']], links:[[0,0,1,0,'split'],[0,0,1,1,'split'],[0,0,1,2,'split'],[0,0,1,3,'split'],[1,0,2,0,'continuity'],[1,2,2,1,'conflict'],[2,0,3,0,'split']] },
- { title:'로마 이후의 유럽과 지중해', subtitle:'라틴 서방, 비잔티움, 이슬람 지중해', eras:[1,2,3,4], lead:'서로마의 황제권이 사라진 뒤 라틴 서방은 여러 왕국으로 바뀌었습니다. 동로마는 이어졌고, 이베리아와 동지중해에서는 이슬람권과 기독교권이 만나거나 충돌했습니다.', columns:[['rome'],['rome476','byz'],['charl','kyiv','andalus'],['reform','ottoman']], links:[[0,0,1,0,'split'],[0,0,1,1,'split'],[1,0,2,0,'continuity'],[1,1,2,1,'exchange'],[2,0,3,0,'split'],[1,1,3,1,'conflict'],[2,2,3,1,'continuity']] },
- { title:'아메리카, 대서양 이전과 이후', subtitle:'마야·멕시코 중앙고원·안데스·카리브의 다른 궤적', eras:[0,1,2,3,4,5,6], lead:'마야·아스테카·잉카·카호키아는 서로 다른 사회였습니다. 정복은 정치 질서를 바꿨지만 원주민 공동체는 이어졌고, 노예무역으로 새로운 디아스포라가 형성됐습니다.', columns:[['maya-site','teo','cahokia'],['maya','aztec','inca','col'],['azfall','cuscofall','atlantic'],['hidden','haiti']], links:[[0,0,1,0,'continuity'],[0,1,1,1,'split'],[1,1,2,0,'conflict'],[1,2,2,1,'conflict'],[1,3,2,0,'conflict'],[1,3,2,2,'conflict'],[2,1,3,0,'continuity'],[2,2,3,1,'conflict']] }
+ { title:'로마 이후의 유럽과 지중해', subtitle:'라틴 서방, 비잔티움, 이슬람 지중해', eras:[1,2,3,4], lead:'서로마의 황제권이 사라진 뒤 라틴 서방은 여러 왕국으로 바뀌었습니다. 동로마는 이어졌고, 이베리아와 동지중해에서는 이슬람권과 기독교권이 만나거나 충돌했습니다.', columns:[['rome'],['rome476','byz'],['charl','kyiv','andalus'],['reform','ottoman']], links:[[0,0,1,0,'split'],[0,0,1,1,'split'],[1,0,2,0,'continuity'],[1,1,2,1,'exchange'],[2,0,3,0,'split'],[1,1,3,1,'conflict']] },
+ { title:'아메리카, 대서양 이전과 이후', subtitle:'마야·멕시코 중앙고원·안데스·카리브의 다른 궤적', eras:[0,1,2,3,4,5,6], lead:'마야·아스테카·잉카·카호키아는 서로 다른 사회였습니다. 정복은 정치 질서를 바꿨지만 원주민 공동체는 이어졌고, 노예무역으로 새로운 디아스포라가 형성됐습니다.', columns:[['maya-site','teo','cahokia'],['maya','aztec','inca','col'],['azfall','cuscofall','atlantic'],['hidden','haiti']], links:[[0,0,1,0,'continuity'],[1,1,2,0,'conflict'],[1,2,2,1,'conflict'],[1,3,2,0,'conflict'],[1,3,2,2,'conflict'],[2,1,3,0,'continuity'],[2,2,3,1,'conflict']] }
 ];
 
 const hubs = {
@@ -95,6 +105,22 @@ const hubs = {
 const places = {
  gog:[125,39],dongs:[127,37], 'gaya-wa':[128.7,35.2], 'buddha-wa':[135.8,34.5],hyeja:[135.8,34.5],baekgang:[126.7,36],nara:[135.8,34.7],'bal-jp':[129,44],jang:[126.7,34.3],goryeo:[126.6,38],hun:[127,37.5],jik:[127.5,36.6],wc:[127,37],panmun:[126.7,38],turk:[102,47],turksplit:[88,44],orkhon:[102,47],uyghur:[102,47],seljuk:[44,33],manzi:[42.5,39],rum:[32.5,38],'ottoman-rise':[29.9,40],turkey:[32.9,39.9],mongol:[102,47],yuan:[116.4,39.9],chag:[68,42],horde:[47,48],il:[46,38],bagfall:[44.4,33.3],northern:[105,45],ming:[118.8,32.1],rome:[12.5,42],byz:[29,41],rome476:[12.2,44.4],charl:[6,51],kyiv:[30.5,50.4],andalus:[-4.8,37.9],ottoman:[29,41],reform:[12.7,51.9], 'maya-site':[-89.6,17.2],maya:[-89.6,17.2],teo:[-98.8,19.7],aztec:[-99.1,19.4],azfall:[-99.1,19.4],cahokia:[-90.1,38.7],inca:[-72,-13.5],cuscofall:[-72,-13.5],hidden:[-72,-13.5],col:[-74,24],atlantic:[-15,14],haiti:[-72.3,19],zheng:[118.8,32.1],malacca:[102.2,2.2],gama:[75.8,11.3],bag:[44.4,33.3],suez:[32.4,30.6],sino:[123,38],summit:[125.7,39],911:[-74,40.7],ukraine:[30.5,50.4]
 };
+const reviewedLineageRecords=[
+ ['xiongnu-modu',-209,'st','묵특 선우와 흉노 연맹의 성장','state','묵특(모둔)이 기원전 209년 무렵 선우가 됐습니다. 몽골 초원을 중심으로 여러 집단이 연맹에 들어갔습니다. 고분의 인골은 연맹 안의 다양한 조상 구성을 보여 줍니다.','기원전 209년경','xiongnu',[104,48]],
+ ['xiongnu-split',48,'st','남흉노와 북흉노의 분립','state','선우 자리를 둘러싼 갈등 끝에 남북으로 나뉘었습니다. 남흉노는 후한의 북방 변경에 정착했고, 북흉노는 몽골 초원에 남아 독자적인 세력을 유지했습니다.',null,'xiongnuHistory',[110.5,41]],
+ ['northern-xiongnu-91',91,'st','북흉노의 약화와 초원의 재편','state','89~91년 후한과 남흉노가 북흉노를 공격했습니다. 북흉노의 초원 지배가 무너진 뒤 남은 집단 일부가 선비에 합류했고, 다른 집단은 서쪽에서도 기록됩니다.','89~91년 무렵','xiongnuHistory',[101,48]],
+ ['former-zhao-304',304,'ea','유연(劉淵)이 한을 세우다','state','남흉노 계통의 유연이 서진 말에 한(漢)을 세웠습니다. 훗날 국호를 조(趙)로 바꿨고, 후대 역사에서는 한·전조로 부릅니다.',null,'formerZhao',[111.52,36.08]],
+ ['european-huns',375,'eu','유럽에 등장한 훈족','state','370년대 훈족이 흑해 북쪽에 등장했습니다. 흉노 상층 무덤에 묻힌 몇몇 사람과 유럽 훈족 시기 일부 인골 사이에 유전적 연결이 확인됐습니다. 이동 경로와 정치 조직의 연속성은 연구 중입니다.','370년대','xiongnuHuns',[32,48]],
+ ['rome-395',395,'eu','동·서의 로마 황제권','state','테오도시우스 1세 사후 아르카디우스와 호노리우스가 각각 동방과 서방을 맡았습니다. 이후 서방의 황제권은 약해졌고, 동방의 제국은 콘스탄티노폴리스 중심으로 이어졌습니다.',null,'imperialRome',[18.6,40]],
+ ['songhai-1591',1591,'af','송가이의 패배와 니제르강 유역의 재편','war','모로코 사드 왕조의 군대가 송가이를 격파했습니다. 가오와 팀북투 등 주요 도시는 새 통치에 들어갔고, 니제르강 일대의 정치 질서는 여러 갈래로 재편됐습니다.',null,'sahelEmpires',[-0.15,16]],
+ ['vilcabamba-1572',1572,'and','빌카밤바의 잉카 정권이 끝나다','state','스페인 식민 당국이 빌카밤바를 점령하고 마지막 통치자 투팍 아마루를 처형했습니다. 잉카계 정치체가 끝난 뒤에도 안데스의 언어와 여러 공동체는 이어졌습니다.',null,'vilcabamba',[-73.19,-13.10]],
+ ['itza-1697',1697,'am','페텐이차호의 이차 마야 정권이 끝나다','state','스페인 세력이 페텐이차호 섬의 이차 마야 수도를 점령했습니다. 그 수도는 오늘날 과테말라의 플로레스에 해당합니다.',null,'petenItza',[-89.89,16.93]]
+];
+for(const [id,year,region,title,topic,detail,date,source,coordinates] of reviewedLineageRecords){
+ events.push({id,year,region,title,topic,detail,date,source});
+ places[id]=coordinates;
+}
+events.sort((a,b)=>a.year-b.year);
 const routes = [
  [1,'gaya-wa','buddha-wa','exchange','가야·백제와 열도를 잇는 바닷길'],
  [1,'gog','hyeja','exchange','고구려 승려가 열도로'],

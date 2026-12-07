@@ -423,6 +423,9 @@ body.touring .compare { top:154px; bottom:120px; }
 .ice-tools #open-ice.ice-active,
 .ice-tools [aria-pressed=true] { color:#203e39; background:#dceee6; border-color:#dceee6; }
 #ice-controls { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+#ice-controls [hidden] { display:none; }
+.ice-tools #baikal-hypothesis { border-color:#b392ce; color:#f0d9ff; }
+.ice-tools #baikal-hypothesis[aria-pressed=true] { background:#ead8f5; color:#3c254c; }
 #ice-map-status {
  margin:0;
  padding:4px 7px;

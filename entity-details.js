@@ -21,7 +21,11 @@ function branchFor(subject){
  for(const trail of branchTrails){
   const direct=Object.hasOwn(trail.polities,subject.polity)?trail.polities[subject.polity]:
    Object.hasOwn(trail.topics||{},subject.topic)?trail.topics[subject.topic]:null;
-  if(direct)return {trail,selected:direct};
+  if(typeof direct==='string')return {trail,selected:direct};
+  if(Array.isArray(direct)){
+   const [selected,from,to]=direct;
+   if(matchesBranchPeriod({from,to},subject.snapshot??subject.year))return {trail,selected};
+  }
   const alias=trail.aliases?.find(([pattern])=>pattern.test(subject.polity||''));
   if(alias)return {trail,selected:alias[1]};
   const record=trail.groups.flatMap(([,rows])=>rows).find(([id])=>id&&id===subject.id);
@@ -141,6 +145,11 @@ let branchBack=null;
 function followBranchRecord(id,region){
  const record=byId.get(id);
  if(!record)return;
+ if(id==='tianyuan-cave'||northeastIceSites.some(([site])=>site===id)){
+  openIceMap({id,year:record.year},'northeast');
+  showEvent(id);
+  return;
+ }
  chooseRegion(region);
  selectYear(record.year,{event:record,locate:id});
  const marker=cultureById.get(id);
@@ -176,7 +185,7 @@ function showEntityBranches(subject){
    links+'<div class="modal-actions"><button type="button" data-branch-ai>AI에 전후 흐름 묻기</button></div>'));
  if(!canLookup||checked)return;
  const slot=$('[data-branch-relations]');
- const empty='<p class="branch-intro">이 자료에서 확인된 전후 연결이 아직 없어요.</p>';
+ const empty='<p class="branch-intro">연결된 외부 자료에서 전신·후속 항목을 찾지 못했어요.</p>';
  const item=subject.wikidata?Promise.resolve(subject.wikidata):
   lookupWikipediaArticle(subject.article,'en').then(page=>page?.pageprops?.wikibase_item);
  item.then(async id=>{

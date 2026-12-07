@@ -1,6 +1,7 @@
 // A photo can illustrate more than one record. Captions give the actual date or
 // place of the object and distinguish present-day landscapes from period objects.
 const artifactPhotos={
+ 'xiongnu-horses':['assets/artifacts/xiongnu-horses.jpg','말이 맞서는 청동 허리띠 장식 · 중국 북서부, 기원전 2~1세기 흉노 문화','메트로폴리탄 미술관','https://www.metmuseum.org/art/collection/search/49443','CC0 1.0','https://creativecommons.org/publicdomain/zero/1.0/'],
  lapita:['assets/artifacts/lapita.jpg','라피타 무늬 토기 · 바누아투 문화센터','Torbenbrinker','https://commons.wikimedia.org/wiki/File:PortVilaLapita.jpg','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/'],
  'mesa-verde':['assets/artifacts/mesa-verde.jpg','메사베르데의 절벽 주거 유적 클리프 팰리스','Ben FrantzDale','https://commons.wikimedia.org/wiki/File:Cliff_Palace_at_Mesa_Verde.jpg','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/'],
  'rapa-nui':['assets/artifacts/rapa-nui.jpg','라파누이 아후 통가리키의 모아이','Enrique alfonso silva','https://commons.wikimedia.org/wiki/File:Rapa_nui,_ahu_tongariki.JPG','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/'],

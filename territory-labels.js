@@ -35,7 +35,7 @@ const historicalKoreanNames = {
  'Republic of Tunisia':'튀니지','Republic of Lebanon':'레바논','United Arab Emirates':'아랍에미리트',
  'Sultanate of Oman':'오만','Republic of Yemen':'예멘','State of Qatar':'카타르',
  'Tibetan Empire':'티베트 제국','Tibet':'티베트','Tibetans':'티베트계 집단','Xiongnu':'흉노',
- 'Southern Xiongnu':'남흉노','Xianbei':'선비','Yuezhi':'월지','Wusun':'오손',
+ 'Southern Xiongnu':'남흉노','Northern Xiongnu':'북흉노','Xianbei':'선비','Former Zhao':'한·전조','Yuezhi':'월지','Wusun':'오손',
  'Rouran Khaganate':'유연 카간국','Göktürks':'돌궐','Turkic Khaganate':'돌궐 카간국',
  'Uyghur Khaganate':'위구르 카간국','Kimek-Kipchak confederation':'키메크·킵차크 연맹',
  'Kara-Khitans':'서요','Kara-Khanids':'카라한 왕조','Yenisei Kyrgyz':'예니세이 키르기스',
