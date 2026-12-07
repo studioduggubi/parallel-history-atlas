@@ -271,10 +271,11 @@ function showNorthernReach(topic,reach){
   '<button type="button" data-event="goj-early-state-view">윤명철의 초기 국가 형성론</button>'+
   (gojoseonPeers(state.year)?'<button type="button" data-goj-compare>같은 시기 동아시아</button>':''):
   '<button type="button" data-northern-extent="'+topic+'">추정 강역 보기</button>';
- historyDetail={title:northernGuides[topic].name,topic,year:state.year,detail:reach.summary,history,period:reach.period};
+ historyDetail={title:reach.name,topic,year:state.year,detail:reach.summary,history,period:reach.period};
  showPanel(reach.name,'<p class="card-label">'+safe(reach.period)+'</p>'+
   renderArtifact(topic==='gojoseon'&&!early?'dagger':null)+'<p>'+safe(reach.summary)+'</p>'+
   '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button>'+links+
+  '<button type="button" data-detail-ask>이 기록 질문</button>'+
   '<button type="button" data-north-guide="'+topic+'">시대별 기록</button></div>'+northernReferences(reach.sources));
 }
 function showNorthernExtent(topic){
@@ -282,11 +283,12 @@ function showNorthernExtent(topic){
  if(!extent){northernSeriesGuide(topic);return;}
  const reach=northernInfluenceAt(topic,state.year);
  const history=northernPolityHistories[topic];
- historyDetail={title:northernGuides[topic].name,topic,year:state.year,detail:extent.summary,history,period:extent.period};
+ historyDetail={title:extent.name,topic,year:state.year,detail:extent.summary,history,period:extent.period};
  showPanel(extent.name,'<p class="card-label">추정 강역 · '+safe(extent.period)+'</p>'+
   entityHistoryMarkup(history,'','존속 시기')+
   renderArtifact(topic==='gojoseon'?'dagger':topic==='buyeo'?'songhua':null)+'<p>'+safe(extent.summary)+'</p>'+
   '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button>'+
+  '<button type="button" data-detail-ask>이 기록 질문</button>'+
   '<button type="button" data-north-guide="'+topic+'">시대별 기록</button>'+
   (showNorthernOverview()&&topic!=='buyeo'?'<button type="button" data-north-topic="'+topic+'" data-north-year="'+state.year+'">문명권 자세히 보기</button>':'')+
   (reach?'<button type="button" data-northern-reach="'+topic+'">'+safe(reach.label)+' 보기</button>':'')+

@@ -2,19 +2,47 @@
 // endpoint is public. Only the server reads the model credential.
 const historyAskEndpoint=document.querySelector('meta[name="history-ask-endpoint"]')?.content.trim()||'';
 const historyAskUsesAppsScript=historyAskEndpoint.startsWith('https://script.google.com/');
-const historyAsk = {turns:[],pending:null,subject:null};
+const historyAsk = {turns:[],pending:null,context:null};
 const historySummaries=new Map();
 let activeContextMedia=null;
 
-function askContext(subject=historyAsk.subject){
- const event=subject?.polity?null:subject||byId.get(state.id)||null;
- return {
-  year:subject?.year??state.year,
-  region:laneById.get(subject?.region)?.[1]||(activeWar()?warTheaters[warFocus.theater].label:focusRegion().label),
-  scene:subject?.title||currentChapter().name,
-  event,
-  subject
- };
+function askContext(subject=null){
+ const year=subject?.year??state.year;
+ const war=activeWar();
+ const ice=iceActive();
+ const icePlace=ice&&icePlaces[state.icePlace];
+ const theme=koreaThemes[state.koreaTheme];
+ const stop=stopAt();
+ const selectedPolity=!subject&&!war&&territoryState.selected;
+ if(selectedPolity)subject={polity:selectedPolity.name,title:territoryName(selectedPolity.name),year};
+ const event=subject?.polity||subject?.topic?null:subject||byId.get(expandedRecord||state.detail||state.id||stop?.id)||null;
+ const mapRegion=focusRegion();
+ const chapter=currentChapter();
+ const inRegion=record=>!mapRegion.tracks||mapRegion.tracks.includes(areaTrack.get(record.region)?.id);
+ const mapRecords=recordSet().map(row=>row.event).filter(Boolean);
+ const visible=[...mapPoints,...culturePoints,...koreaMapHits,...(ice?icePickPoints.map(([[x,y],id])=>({x,y,id})):[])]
+  .filter(point=>point.x>=0&&point.x<=mapWidth&&point.y>=0&&point.y<=mapHeight)
+  .sort((a,b)=>Math.hypot(a.x-mapWidth/2,a.y-mapHeight/2)-Math.hypot(b.x-mapWidth/2,b.y-mapHeight/2))
+  .map(point=>byId.get(point.id)).filter(Boolean);
+ const northernTopic=subject?.topic||state.northernTopic||
+  (!war&&!theme&&showNorthernOverview()&&northernHits.find(hit=>hit.extent||hit.reach)?.topic);
+ const northernId=northernTopic==='gojoseon'&&year<-2333?northernCultureAt(year)?.event:
+  northernTopic==='gojoseon'&&year>=-500&&year<-300?'goj-early':
+  northernSeries[northernTopic]?.findLast(([from])=>from<=year)?.[1];
+ const wideWorld=state.focus==='all'&&mapState.scale<=1.05;
+ const visibleRegion=mapState.scale>=3&&areaTrack.get(visible[0]?.region)?.label;
+ const region=war&&!subject?warTheaters[warFocus.theater].label:
+  icePlace&&!subject?icePlace.label:
+  laneById.get(event?.region??subject?.region)?.[1]||(northernTopic?'동아시아':theme?'한반도':visibleRegion||mapRegion.label);
+ const scene=subject?.title||stop?.name||(war?war.name+' · '+warYears[year][0]:theme?.title||chapter.name);
+ const nearby=war?mapRecords.filter(record=>warTheaterFor(record)===warFocus.theater):
+  theme?relatedTo(theme.ids.map(id=>byId.get(id)).filter(Boolean),year):
+  [byId.get(northernId),...(wideWorld&&year===chapter.year?
+   chapter.world.map(id=>visible.find(record=>record.id===id)):[]),
+   ...visible,...mapRecords.filter(inRegion)];
+ const records=[...new Set([event,...(subject?.records||[]),...nearby].filter(Boolean))].slice(0,4);
+ const key=JSON.stringify([year,region,scene,event?.id,subject?.title,subject?.polity,subject?.topic,records.map(record=>record.id)]);
+ return {year,region,scene,event,subject,records,war,ice,icePlace,theme,key};
 }
 const askNormalize=text=>text.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function answerFromAtlas(question,previous) {
@@ -40,7 +68,7 @@ function askRecords(question,context,brief) {
   .filter(word=>word.length>=2&&!/^(어떻게|뭐야|어디|무엇|같은|시대|대해|알려줘|언제|궁금해|설명|역사|어떻게|있었|있어)$/.test(word));
  const keywords=new Set([...tokens,...historyTerms.filter(word=>query.includes(word)),
   ...askAliases.filter(([pattern])=>pattern.test(query)).flatMap(([,words])=>words.split(' '))]);
- const exactYear=query.match(/(?:기원전\s*)?\b\d{1,4}\s*년/u)?.[0];
+ const exactYear=query.match(/(?:기원전\s*|서기\s*)?\b\d{1,4}\s*년(?!\s*전(?: |$))/u)?.[0];
  const year=exactYear?parseYear(exactYear):context.year;
  const scored=events.map(event=>{
   const title=askNormalize(event.title);
@@ -50,7 +78,8 @@ function askRecords(question,context,brief) {
   if(exactYear&&year===event.year)score+=6;
   return {event,score};
  }).filter(item=>item.score>=4).sort((a,b)=>b.score-a.score||Math.abs(year-a.event.year)-Math.abs(year-b.event.year));
- const contextRecords=[context.event,...(context.subject?.records||[])].filter(Boolean);
+ const namedRecords=context.records.filter(record=>query.includes(askNormalize(record.title)));
+ const contextRecords=[context.event,...namedRecords,...context.records.slice(0,2)].filter(Boolean);
  const matching=scored.slice(0,8).map(item=>item.event);
  const nearby=/이\s*(?:때|시기|시대|무렵)|같은\s*시대|당시|동시대/.test(query)
   ?recordSet({worldwide:true}).map(row=>row.event).filter(Boolean)
@@ -58,26 +87,122 @@ function askRecords(question,context,brief) {
  const pinned=(brief?.records||[]).map(id=>byId.get(id)).filter(Boolean);
  return [...new Set([...pinned,...contextRecords,...matching,...nearby])].slice(0,8);
 }
-function askSuggestionMarkup(){
- return '<div class="ask-suggestions" aria-label="예시 질문"><button type="button" data-ask-movies>이 시대 문화권 관련 영화</button>'+
-  atlasAnswers.map(item=>'<button type="button" data-ask-prompt="'+safe(item.id)+'">'+safe(item.question)+'</button>').join('')+'</div>';
+const historyQuestionHooks={
+ ottoman:'오스만은 어떻게 콘스탄티노폴리스의 성벽을 돌파했어?',
+ turkey:'1923년에 오스만 제국에서 튀르키예 공화국으로 넘어가면서 무엇이 달라졌어?',
+ 'lausanne-1923':'로잔 조약은 오늘날 튀르키예의 국경을 어떻게 정했어?',
+ hun:'세종은 왜 훈민정음을 만들었고, 처음에는 누가 썼어?',
+ 'castillon-1453':'카스티용 전투가 왜 백년전쟁의 끝으로 여겨져?',
+ 'goj-early':'고조선이 요서까지 세력을 뻗었다는 견해는 어떤 기록과 유적을 근거로 해?',
+ 'gogu-daling':'고구려의 서쪽 경계를 대릉하 부근으로 보는 근거는 뭐야?',
+ 'gogu-hanseong':'장수왕은 왜 평양으로 도읍을 옮기고 백제의 한성을 공격했어?',
+ 'bal-high':'선왕 때 발해는 북쪽과 동쪽으로 어떻게 세력을 넓혔어?',
+ 'hongshan-jade':'홍산문화의 옥기와 제사 유적을 보면 당시 사회를 어디까지 알 수 있어?',
+ 'buyeo-sabi':'백제는 왜 웅진에서 사비로 도읍을 옮겼어?',
+ 'naje-551':'백제와 신라는 함께 한강에 진출하고도 왜 서로 돌아섰어?',
+ pearl:'일본은 왜 진주만의 미 해군 기지를 공격했어?',
+ 'war-midway':'미드웨이 해전에서 암호 해독은 어떤 역할을 했어?',
+ 'war-normandy':'연합군은 왜 노르망디를 상륙 지점으로 골랐어?',
+ 'gando-1920':'1920년 전후 간도의 한인 사회는 독립운동의 기반을 어떻게 만들었어?'
+};
+const historyFocusQuestions={
+ 'goj-early':[
+  '연나라가 동쪽으로 진출하면서 고조선의 서쪽 경계는 어떻게 달라졌어?',
+  '요동과 한반도에서 나온 비파형 동검은 당시 사람들의 교류를 어떻게 보여 줘?'
+ ],
+ 'gogu-daling':[
+  '당시 고구려가 요서와 한강 유역을 모두 중요하게 본 이유는 뭐야?',
+  '지도에 표시한 추정 강역은 실제로 통치한 곳과 어떻게 구분해?'
+ ],
+ 'bal-high':[
+  '발해의 상경과 연해주 유적을 보면 당시 어떤 교역이 오갔는지 알 수 있어?',
+  '830년 무렵 발해와 신라는 서로 교류했어?'
+ ],
+ 'hongshan-jade':[
+  '우하량의 대형 제단과 무덤을 만들려면 당시 사람들이 어떻게 협력했을까?',
+  '홍산문화를 고조선의 선행 문화로 보는 견해에는 어떤 근거와 한계가 있어?'
+ ],
+ 'naje-551':[
+  '551년에 함께 차지한 한강 상류와 하류는 각각 왜 중요했어?',
+  '지도에서 551년과 553년을 비교하면 백제와 신라의 영역이 어떻게 달라져?'
+ ],
+ ottoman:[
+  '콘스탄티노폴리스는 바다와 육지에서 각각 어떻게 방어했어?',
+  '1453년 이후 이 도시는 오스만의 수도로 어떻게 바뀌었어?'
+ ]
+};
+function historyQuestionExamples({year,region,scene,event,subject,records,war,ice,icePlace,theme}){
+ const date=yearText(year);
+ const [first,second]=records;
+ const hook=record=>historyQuestionHooks[record?.id];
+ const title=subject?.title||event?.title;
+ const local=region==='세계'?date+' 무렵':date+' '+region;
+ const focusId=event?.id||first?.id;
+ const followups=historyFocusQuestions[focusId];
+ if(subject?.polity)return [
+  date+' 무렵 '+title+'의 지도 속 국경은 어떻게 형성됐어?',
+  title+'의 이웃 가운데 당시 교역이나 외교에서 가장 중요했던 곳은 어디야?',
+  title+'의 중심 도시는 오늘날 어디이고, 지금도 볼 수 있는 유적이 있어?'
+ ];
+ if(war&&!subject)return [
+  hook(first)||(first?'「'+first.title+'」 이후 '+region+'의 전쟁은 어떻게 달라졌어?':local+'에서는 어떤 전투나 작전이 있었어?'),
+  hook(second)||(second?'「'+second.title+'」에서 지형과 보급은 어떤 역할을 했어?':local+'에서 지도에 보이는 주요 거점은 왜 중요했어?'),
+  local+' 전선에서 당시 민간인들의 삶은 어떻게 바뀌었어?'
+ ];
+ if(ice&&!subject){
+  const place=icePlace?.label||(region==='세계'?'지도에 보이는 지역':region);
+  return [
+   date+' '+place+'의 해안선은 지금과 어디가 달랐어?',
+   '이 무렵 '+place+'에는 어떤 이동 경로가 있었고 사람들이 어떻게 이동했어?',
+   event?'「'+event.title+'」로 이 일대의 인구 이동에 대해 어디까지 알 수 있어?':
+    '이동 경로를 뒷받침하는 유적이나 유물은 뭐가 있어?'
+  ];
+ }
+ if(year===1453&&region==='세계'&&!title&&records.some(record=>record.id==='ottoman'))return [
+  historyQuestionHooks.ottoman,historyQuestionHooks.hun,historyQuestionHooks['castillon-1453']
+ ];
+ if(followups)return [hook(event||first),...followups];
+ if(subject?.topic)return [
+  date+' 무렵 '+title+'의 주요 거점은 어디였어?',
+  title+'의 강역을 그릴 때 어떤 기록과 유적을 참고했어?',
+  title+' 주변의 강과 바다는 교역에 어떤 역할을 했어?'
+ ];
+ if(title)return [
+  hook(event)||'「'+title+'」에 이르기까지 어떤 일이 있었어?',
+  '「'+title+'」에 나오는 장소는 오늘날 어디이고, 당시 어떤 의미가 있었어?',
+  '「'+title+'」에서 확실히 아는 내용과 해석이 갈리는 부분은 뭐야?'
+ ];
+ return [
+  hook(first)||(first?date+' 무렵을 이해하는 데 「'+first.title+'」 기록이 왜 중요해?':
+   local+'의 「'+scene+'」를 이해하려면 어떤 사건부터 보면 돼?'),
+  hook(second)||(second?'같은 무렵의 「'+second.title+'」 기록에서 당시 생활이나 사회를 어떻게 알 수 있어?':
+   local+' 사람들이 살던 곳과 이동한 길은 지형과 어떤 관계가 있었어?'),
+  theme?date+' 지도에서 「'+theme.title+'」 주제를 살펴보려면 어떤 장소부터 보면 돼?':
+   first?'「'+first.title+'」에서 눈여겨볼 장소는 어디이고 지금은 어떤 모습이야?':
+   local+'의 모습을 확인할 수 있는 유물이나 기록은 뭐가 있어?'
+ ];
+}
+function askSuggestionMarkup(context){
+ return '<div class="ask-suggestions" aria-label="예시 질문">'+historyQuestionExamples(context).map(question=>
+  '<button type="button" data-ask-prompt="'+safe(question)+'">'+safe(question)+'</button>').join('')+'</div>';
 }
 function showHistoryAsk(subject=null,{fresh=false}={}){
- if(fresh||subject!==historyAsk.subject){
+ const context=askContext(subject);
+ if(fresh||context.key!==historyAsk.context?.key){
   historyAsk.pending?.abort();
   historyAsk.pending=null;
   historyAsk.turns=[];
  }
- historyAsk.subject=subject;
- const context=askContext();
- const label=subject?(subject.polity?yearText(subject.year):dateText(subject)):'지금 보는 지도 · '+yearText(state.year);
+ historyAsk.context=context;
+ subject=context.subject;
+ const label=subject?(subject.polity||subject.topic?yearText(context.year):dateText(subject)):'지금 보는 지도 · '+yearText(state.year);
  const photo=subject?.polity?detailPhotoMarkup({polity:subject.polity,artifact:subject.artifact,photo:subject.photo,article:subject.article,query:(subject.article||subject.polity)+' history'}):
   subject?detailPhotoMarkup({record:subject,artifact:subject.artifact,article:subject.article,language:subject.article?'en':'ko'}):'';
  showPanel('역사 질문','<div class="history-ask"><p class="ask-location">'+safe(label)+' · '+safe(context.region)+
   (subject?' · '+safe(subject.title):context.event?' · '+safe(context.event.title):'')+'</p>'+
   (photo?'<div class="ask-subject-photo">'+photo+'</div>':'')+
   '<div id="ask-conversation" aria-live="polite" aria-relevant="additions text"></div>'+
-  '<div class="ask-start" id="ask-starters"><p>지금 보는 시대나 나라에 대해 물어보세요.</p>'+askSuggestionMarkup()+'</div>'+
+  '<div class="ask-start" id="ask-starters"><p>지금 보는 장면에서 물어보기</p>'+askSuggestionMarkup(context)+'</div>'+
   '<form class="ask-form" id="history-ask-form"><label class="sr" for="history-question">역사 질문</label>'+
   '<input id="history-question" required maxlength="280" autocomplete="off" enterkeyhint="send" placeholder="궁금한 점을 물어보세요">'+
   '<button type="submit">보내기</button></form>'+
@@ -152,11 +277,11 @@ async function askHistoryAI(question,context,records,signal,turns){
  const label=result.provider==='groq'?'Groq 답변':'Gemini 답변';
  return {label,paragraphs:result.answer.trim().split(/\n\s*\n/),records:cited,sources:askReferences(cited)};
 }
-async function submitHistoryAsk(raw,{movie=false,summary=false}={}){
+async function submitHistoryAsk(raw,{summary=false,suggested=false}={}){
  const question=raw.trim().slice(0,280);
  if(!question||historyAsk.pending||!$('#history-question'))return;
- const context=askContext();
- const movieRequest=movie||/(?:영화|드라마|시대극)/.test(question)&&
+ const context=historyAsk.context;
+ const movieRequest=/(?:영화|드라마|시대극)/.test(question)&&
   /관련|추천|뭐가|있어|볼 만|볼만|배경|비슷/.test(question);
  const brief=movieRequest||summary?null:answerFromAtlas(question,historyAsk.turns.at(-1)?.brief);
  const records=askRecords(question,context,brief);
@@ -166,7 +291,7 @@ async function submitHistoryAsk(raw,{movie=false,summary=false}={}){
  $('#history-question').value='';
  if(movieRequest){
   const queryYear=question.match(/(?:기원전\s*|서기\s*)?\d{1,4}\s*년/)?.[0];
-  const namedQuestion=!movie&&!/^(이|그)\s*(?:시대|시기|무렵|문화권)/.test(question);
+  const namedQuestion=!/^(이|그)\s*(?:시대|시기|무렵|문화권)/.test(question);
   const matchedRecord=namedQuestion?(records.find(record=>question.includes(record.title))||
    records.find(record=>record.title.split(' ')[0].length>=2&&question.includes(record.title.split(' ')[0]))):null;
   const namedTopic=namedQuestion&&screenTopics.find(topic=>topic.test.test(question));
@@ -186,7 +311,7 @@ async function submitHistoryAsk(raw,{movie=false,summary=false}={}){
   renderAskConversation({scroll:true});
   return;
  }
- if(brief||!historyAskEndpoint){
+ if((brief&&!suggested)||!historyAskEndpoint){
   Object.assign(turn,askLocalResult(brief,records,false));
   renderAskConversation({scroll:true});
   return;
@@ -201,7 +326,7 @@ async function submitHistoryAsk(raw,{movie=false,summary=false}={}){
   Object.assign(turn,answer);
   if(summaryKey)historySummaries.set(summaryKey,answer);
  }catch(error){
-  Object.assign(turn,askLocalResult(null,records,error.message==='limit'?'limit':'unavailable'));
+  Object.assign(turn,askLocalResult(brief,records,error.message==='limit'?'limit':'unavailable'));
  }finally{
   clearTimeout(timer);
   turn.loading=false;
@@ -237,11 +362,7 @@ document.addEventListener('submit',event=>{
 });
 document.addEventListener('click',event=>{
  const button=event.target.closest('button');
- if(button?.dataset.askPrompt){
-  const entry=atlasAnswers.find(item=>item.id===button.dataset.askPrompt);
-  if(entry)submitHistoryAsk(entry.question);
- }
- if(button?.hasAttribute('data-ask-movies'))submitHistoryAsk('이 시대 문화권 관련 영화 추천해 줘.',{movie:true});
+ if(button?.dataset.askPrompt)submitHistoryAsk(button.dataset.askPrompt,{suggested:true});
  if(button?.hasAttribute('data-detail-ask'))showHistoryAsk(historyDetail);
  if(button?.hasAttribute('data-entity-branches')&&historyDetail)showEntityBranches(historyDetail);
  if(button?.hasAttribute('data-back-branches'))branchBack?.();

@@ -598,8 +598,8 @@ body.touring button.ask-launcher { bottom:128px; }
 #dialog-body .ask-location { font-size:.82rem; color:#45635d; margin:0; }
 #ask-conversation { display:grid; gap:8px; min-height:0; overflow:auto; overscroll-behavior:contain; padding-right:4px; }
 #ask-conversation:empty { display:none; }
-.ask-suggestions { display:flex; flex-wrap:wrap; gap:6px; }
-.ask-suggestions button { min-height:38px; text-align:left; font-size:.88rem; background:#edf4ee; }
+.ask-suggestions { display:grid; gap:6px; }
+.ask-suggestions button { min-height:44px; text-align:left; font-size:.88rem; line-height:1.45; background:#edf4ee; }
 #dialog-body .ask-question {
  justify-self:end; max-width:92%; margin:3px 0 0; padding:8px 11px; border-radius:12px 12px 3px 12px;
  background:#244741; color:#fff; font-size:.92rem; white-space:pre-wrap; overflow-wrap:anywhere;
