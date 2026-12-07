@@ -48,7 +48,7 @@ Object.assign(northernSeries,{
  ]
 });
 const northernGuides={
- gojoseon:{name:'고조선',year:-400,description:'홍산문화의 옥기에서 출발해 소하연·하가점하층을 거쳐 고조선의 강역과 비파형동검 교류권을 살펴봅니다.',sources:['hongshanRites','hongshanContinuity','hongshanDebate','yoonCivilization','gojExtent','yanFrontier']},
+ gojoseon:{name:'홍산에서 고조선까지',year:-2000,description:'요서의 신석기 사회부터 고조선까지, 요하·요동·한반도와 황해가 만나는 공간을 윤명철의 해륙 문명권 관점에서 살펴봅니다.',sources:['yoonCivilization','yoonEarlyState','earlyGojDates','dangunDates','hongshanContinuity','hongshanDebate','gojExtent','yanFrontier']},
  buyeo:{name:'부여',year:-150,description:'대안·농안과 송눈평원, 지린시, 고구려와 남부여로 이어지는 흐름을 봅니다.',sources:['yoonBuyeo','buyeoExtent','buyeoCenters','buyeoChange']},
  goguryeo:{name:'고구려',year:475,description:'광개토왕·장수왕의 만주·한반도 강역을 바탕으로 대릉하와 거란·말갈 방면, 윤명철이 주목한 장산군도까지 살펴봅니다.',sources:['goguEarly','goguPeak','goguSpheres','goguDalingFrontier','yoonGoguryeo']},
  balhae:{name:'발해',year:830,description:'선왕 때의 넓은 강역, 흑룡강·연해주의 접경과 일본으로 이어지는 윤명철의 해륙 교류를 함께 봅니다.',sources:['balPeak','balExtent','balDebate','balRoad','yoonBalhae']}
@@ -122,20 +122,23 @@ const liaoxiCultureOutline=[
  [122.09,42.06],[121.45,41.18],[120.74,40.65],[119.41,40.66],[117.78,41.03]
 ];
 const earlyLiaoxiCultures=[
+ {from:-5250,to:-4500,name:'조보구문화',period:'기원전 5250~4500년경',event:'zhaobaogou-5000',
+  labelPoint:[119.65,42.79],sites:[],summary:'홍산 이전에도 서요하 상류에는 농경 취락이 자리했습니다. 츠펑 조사 편년의 조보구문화에 해당하는 시기입니다. 채색은 요서의 조사 지역을 개략으로 가리킵니다.',
+  sources:['earlyLiaoAtlas','chifengSurvey'],outline:liaoxiCultureOutline},
  {from:-4500,to:-3000,name:'홍산문화',period:'기원전 4500~3000년경',event:'hongshan-jade',
   labelPoint:[120.2,42.26],sites:['niuheliang','hongshanhou','weijiawopu'],artifact:'hongshan-jade',
   summary:'대릉하와 서요하 일대의 주요 유적 분포를 개략으로 그렸습니다. 박선희와 송옥진은 제의·복식·토기 등에서 고조선 형성으로 이어지는 요소를 찾았습니다. 시대 사이의 간격과 직접 계승 여부에는 이견이 있습니다.',
   sources:['hongshanSurvey','hongshanSites','hongshanRites','hongshanContinuity','hongshanDebate'],
   outline:liaoxiCultureOutline},
  {from:-3000,to:-2000,name:'소하연문화',period:'기원전 3천년기',event:'xiaoheyan-culture',
-  labelPoint:[119.49,42.03],sites:[],
+  labelPoint:[119.49,42.03],sites:['xiaoheyan'],
   summary:'츠펑과 대릉하 일대의 소하연문화로 이어지는 시기입니다. 츠펑 공동조사에서 확인된 이 시기 유물은 홍산문화보다 드뭅니다. 지도 면은 관련 유적이 알려진 요서의 개략 범위입니다.',
   sources:['chifengSurvey','hongshanContinuity'],
   outline:[[118.04,41.37],[118.19,42.52],[119.13,43.15],[120.63,43.07],[121.55,42.46],[121.3,41.57],[120.18,41.04],[118.81,41.04],[118.04,41.37]]},
  {from:-2000,to:-1200,name:'하가점하층문화',period:'기원전 2000~1200년경',event:'lower-xiajiadian',
-  labelPoint:[119.63,41.95],sites:[],
+  labelPoint:[119.63,41.95],sites:['lowerxia'],
   summary:'츠펑과 대릉하 유역에는 초기 청동기 시대의 취락과 묘지가 남아 있습니다. 일부 연구는 이 문화를 초기 고조선과 연결합니다. 지도는 츠펑 조사 편년에 따라 유적이 분포한 주요 지역을 개략적으로 보여 줍니다.',
-  sources:['chifengSurvey','xiajiadianBurial','hongshanContinuity'],
+  sources:['chifengSurvey','xiajiadianBurial','hongshanContinuity','earlyGojDates','earlyKoreaBronze'],
   outline:[[117.69,40.86],[117.94,42.44],[118.92,43.42],[120.5,43.38],[121.83,42.75],[122.04,41.74],[121.24,40.96],[119.81,40.60],[118.57,40.61],[117.69,40.86]]}
 ];
 const gojoseonCulturalReach={

@@ -103,6 +103,12 @@ function drawKoreaMap(draw,projection,front,occupied){
    site(id,places[id],alternate||koreaSiteNames.get(id),koreaSiteColors[polity]);
   }
  }
+ if(state.northernTopic==='gojoseon'&&state.gojoseonWide){
+  for(const [label,id] of gojoseonPeers(year)||[]){
+   if(!places[id]||culturePoints.some(point=>point.id===id)||id===northernCultureAt(year)?.event)continue;
+   site(id,places[id],label,'#e3ddbc');
+  }
+ }
  if(showSea&&inView(projection(sea))){
   const label=placeLabel('동해',projection(sea),'#c9e1e7',true);
   if(label)koreaMapHits.push({...label,id:'east-sea'});

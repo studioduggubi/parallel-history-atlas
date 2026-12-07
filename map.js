@@ -92,7 +92,8 @@ function drawMap(){
  const iceRecord=spotlight&&spotlight.id==='glacial-europe';
  const {rows,currentRoutes}=ice&&!iceRecord?{rows:[],currentRoutes:[]}:visibleMapContent();
  const focusedCultures=state.focus==='med'?'europe':state.focus;
- const activeCultures=culturesAtYear(state.year,focusedCultures==='all'?null:focusedCultures);
+ const activeCultures=culturesAtYear(state.year,focusedCultures==='all'?null:focusedCultures).filter(marker=>
+  !(cultureEvent&&marker.to===state.year&&earlyLiaoxiCultures.some(culture=>culture.event===marker.id&&culture.event!==cultureEvent)));
  if(state.year<-1000)activeCultures.sort((a,b)=>Math.abs(byId.get(a.id).year-state.year)-Math.abs(byId.get(b.id).year-state.year));
  const cultureIds=new Set(activeCultures.map(marker=>marker.id));
  const hideCulturalRecord=!state.tour&&!war;
@@ -531,6 +532,17 @@ function centerComparison(id){
  }
  if(!state.tour&&state.koreaTheme){Object.assign(mapState,koreaCamera());return;}
  if(!id&&northernActive()&&state.northernTopic){
+  if(state.northernTopic==='gojoseon'){
+   if(state.gojoseonWide){
+    Object.assign(mapState,{lon:120.2,lat:37.2,scale:mapState.mode==='flat'?6.4:4.9});
+    return;
+   }
+   const culture=state.year<-2333?northernCultureAt(state.year):null;
+   const [lon,lat]=culture?[121.7,41.0]:[122.7,40.6];
+   const scale=(culture?8.2:7.5)*(mapState.mode==='flat'?1.3:1);
+   Object.assign(mapState,{lon,lat,scale});
+   return;
+  }
   const stage=northeastStages.balhae[0].from<=state.year
    ?northeastStageAt('balhae',state.year):northeastStageAt('goguryeo',state.year);
   const culture=northernCultureAt(state.year);

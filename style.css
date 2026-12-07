@@ -457,6 +457,11 @@ body.touring .compare { top:154px; bottom:120px; }
 #northern-controls { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
 .ice-tools #northern-view { color:#d5e6d4; border-color:#739180; }
 #dialog-body .northern-references { font-size:.86rem; line-height:1.75; margin-top:12px; }
+.goj-peers { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr)); gap:10px; }
+.goj-peer { padding:12px; border:1px solid #c7d8cc; border-radius:9px; background:#edf3ec; }
+.goj-peer h3 { margin-top:0; }
+.goj-peer .record { width:100%; }
+#dialog-body .goj-peer p { font-size:.88rem; }
 #northern-key {
  padding:4px 7px;
  border-radius:5px;

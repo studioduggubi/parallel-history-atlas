@@ -291,11 +291,11 @@ const polityHistories={
   sources:[['국사편찬위원회 · 고려의 존속 시기','https://contents.history.go.kr/front/km/view.do?levelId=km_014_0040_0010_0010'],['국사편찬위원회 · 조선의 건국','https://contents.history.go.kr/front/ta/print.do?levelId=ta_m71_0060_0010_0010_0010']]
  },
  'Gojoseon':{
-  period:'형성 시기 논쟁 중~기원전 108년 · 마지막 단계인 위만조선은 기원전 2세기',
-  before:'요동과 한반도 서북부 일대 초기 사회에서 성장한 것으로 연구됩니다. 초기 중심지와 형성 시기는 견해가 갈립니다.',
+  period:'기원전 2333년 건국 전승 · 기원전 2000년 전후 성립설 등 여러 견해 · 기원전 108년 멸망',
+  before:'요서·요동과 한반도 서북부의 초기 사회를 거슬러 올라가 살펴볼 수 있습니다. 윤명철은 홍산과 하가점하층의 자료를 고려해 이 일대와 황해를 아우르는 문명권에서 고조선의 성장을 해석합니다.',
   after:'기원전 108년 한의 공격으로 위만조선이 무너졌습니다. 한은 일부 지역에 군현을 두었고, 그 밖의 지역에서는 여러 정치체가 서로 다른 경로로 성장했습니다.',
   modern:'한국 고대사의 초기 국가로 다뤄집니다. 관련 지역과 유물은 오늘날 한반도 북부와 중국 동북부에 걸쳐 연구되고 있습니다.',
-  sources:[sources.gojcenter,sources.gojwar]
+  sources:[sources.dangunDates,sources.earlyGojDates,sources.yoonCivilization,sources.yoonEarlyState,sources.gojcenter,sources.gojwar]
  },
  'Goguryeo':{
   period:'기원전 37년(건국 전승)~668년',

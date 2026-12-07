@@ -141,8 +141,13 @@ const branchTrails=[
   summary:'고조선 이후 여러 지역에서 정치체가 성장했습니다. 삼국·가야와 발해를 지나 한반도의 왕조가 재편되고, 20세기에는 남북에 별도 정부가 들어섭니다.',
   groups:[
    ['고대 동북아',[
-    ['hongshan-jade','홍산문화','기원전 4500~3000년경','요서 선사문화 · 고조선과의 관계는 연구 중'],
-    ['wiman','고조선','형성 시기에는 이견 · 기원전 108년까지','한의 정복 이후 여러 지역에서 다른 정치 질서가 성장'],
+    ['zhaobaogou-5000','요서의 초기 정착 사회','기원전 5250~4500년경','서요하 상류 조보구문화의 농경 취락'],
+    ['hongshan-jade','홍산문화','기원전 4500~3000년경','옥기와 제의 유적 · 고조선의 형성 배경으로 함께 읽는 견해'],
+    ['xiaoheyan-culture','소하연문화','기원전 3천년기','홍산 이후 요서 신석기 사회의 변화'],
+    ['goj','단군 건국 전승','기원전 2333년','전통 연대를 전하는 사료와 연대 해석을 비교'],
+    ['lower-xiajiadian','하가점하층문화','기원전 2000~1200년경','요서의 석성·토기 · 일부 연구가 초기 고조선과 연결'],
+    ['goj-early-state-view','윤명철의 초기 고조선 해석','기원전 15세기 전후의 추정','요서·요동의 유적과 황해의 해륙 교류를 함께 봄'],
+    ['wiman','고조선','기원전 108년까지','후기 위만조선은 한과 교역하고 경쟁 · 한의 정복 뒤 주변 질서 재편'],
     ['buyeo-century','부여','기원전 2세기경 문헌 등장~494년','고구려·백제 왕실의 건국·계승 전승에 등장']
    ]],
    ['초기 철기 시대와 여러 소국',[
@@ -184,7 +189,7 @@ const branchTrails=[
    Hubaekje:'후백제',Taebong:'후고구려·태봉',Goryeo:'고려',Joseon:'조선','Korean Empire':'대한제국','Japanese Korea':'해방 이후',
    'Republic of Korea':'대한민국 · 조선민주주의인민공화국',"Democratic People's Republic of Korea":'대한민국 · 조선민주주의인민공화국'},
   topics:{gojoseon:'고조선',buyeo:'부여',goguryeo:'고구려',balhae:'발해'},
-  sources:[sources.samhanAtlas,sources.gayaAtlas,sources.najeAtlas,sources.laterThreeAtlas,sources.korea1948Atlas,sources.buddhism]
+  sources:[sources.yoonCivilization,sources.yoonEarlyState,sources.dangunDates,sources.earlyGojDates,sources.samhanAtlas,sources.gayaAtlas,sources.najeAtlas,sources.laterThreeAtlas,sources.korea1948Atlas,sources.buddhism]
  },
  {
   title:'돌궐과 튀르크어권의 여러 갈래',

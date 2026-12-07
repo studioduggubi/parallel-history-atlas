@@ -2,12 +2,19 @@ Object.assign(sources,{
  hongshanSurvey:['Peterson 외 · 홍산문화 취락 조사와 연대','https://doi.org/10.1073/pnas.1000949107'],
  hongshanSites:['유네스코 잠정목록 · 우하량과 홍산문화 유적','https://whc.unesco.org/en/tentativelists/5804/'],
  chifengSurvey:['츠펑 공동 발굴·조사단 · 소하연과 하가점하층의 편년','https://sites.pitt.edu/~ccapubs/books/ca002.html'],
+ earlyLiaoAtlas:['츠펑 공동조사 · 조보구와 홍산의 취락','https://sites.pitt.edu/~ccapubs/pdfdownloads/PITTca04-Peterson_etal_2014.pdf'],
+ eastAsiaNeolithic:['스미스소니언 · 황허·요서·장강의 신석기 문화','https://asia-archive.si.edu/learn/for-educators/teaching-china-with-the-smithsonian/explore-by-dynasty/neolithic-period/'],
+ erlitouAtlas:['케임브리지대 출판부 · 얼리터우의 성장과 청동기','https://assets.cambridge.org/97810095/65172/excerpt/9781009565172_excerpt.pdf#page=6'],
  xiajiadianBurial:['동북아역사논총 · 하가점하층문화 대전자 묘지','https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART002826274'],
  hongshanRites:['박선희 · 복식과 제의로 본 고조선문명과 홍산문화','https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART002010114'],
  hongshanContinuity:['송옥진 · 고고학으로 살펴본 홍산문화와 고조선','https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART003031649'],
  hongshanDebate:['김정열 · 우하량 유적을 중심으로 본 홍산문화론','https://ssu.scholarworks.kr/item/0c8ea48b-9971-4fe3-9616-d0029e4a9504'],
  bronzeNetwork:['국사편찬위원회 · 요령과 한반도의 비파형동검','https://contents.history.go.kr/mobile/kc/view.do?levelId=kc_r000300'],
  yoonCivilization:['윤명철, 고조선문명권과 해륙활동 · 국사편찬위원회 서지와 목차','https://db.history.go.kr/id/hb_184_01_000036'],
+ yoonEarlyState:['윤명철 · 원조선의 해양활동과 초기 국가 형성','https://sgsg.hankyung.com/article/2020052995731'],
+ earlyGojDates:['국사편찬위원회 · 청동기문화와 고조선의 성립 연대 논의','https://contents.history.go.kr/front/nh/view.do?levelId=nh_003_0020_0010_0030_0030_0010'],
+ dangunDates:['국사편찬위원회 · 제왕운기와 단군 건국 연대','https://contents.history.go.kr/mobile/hm/view.do?levelId=hm_002_0010'],
+ earlyKoreaBronze:['국사편찬위원회 · 요동과 한반도의 초기 청동기문화','https://contents.history.go.kr/mobile/nh/view.do?levelId=nh_003_0020_0010_0010_0020'],
  yoonWiman:['윤명철 · 위만조선의 역사와 멸망','https://www.imaeil.com/page/view/2025030410251718162'],
  yoonBuyeo:['윤명철 · 부여의 터와 산업','https://www.imaeil.com/page/view/2025060112391092197'],
  yoonFive:['윤명철 · 부여와 5국시대','https://sgsg.hankyung.com/article/2021102926131'],
@@ -20,9 +27,11 @@ Object.assign(sources,{
 });
 
 const northernEvents=[
+ ['zhaobaogou-5000',-5000,'기원전 5000년 무렵의 요서와 조보구문화','society','서요하 상류와 츠펑·아오한 일대에는 농경을 하고 토기를 만들던 신석기 취락이 이미 있었습니다. 츠펑 공동조사에서는 이 시기를 조보구문화로 분류하고, 그 뒤의 홍산문화와 비교합니다. 지도는 조사 지역의 개략 범위를 보여 줍니다.','기원전 5250~4500년경 · 츠펑 조사 편년','earlyLiaoAtlas',[119.9,42.15]],
  ['hongshan-jade',-3500,'홍산문화의 옥기와 우하량 제의 유적','society','요서 대릉하·서요하 유역에서 발전한 신석기 문화입니다. 우하량에서는 제단·돌무지무덤·여신묘와 옥기가 발견됐습니다. 박선희는 복식과 제의에서, 송옥진은 후속 문화의 토기와 취락에서 고조선 형성으로 이어지는 단서를 찾았습니다. 고고학적 유사성이 직접 계승까지 뒷받침하는지는 연구자마다 해석이 다릅니다.','기원전 4500~3000년경','hongshanSurvey',[119.4525,41.2708]],
  ['xiaoheyan-culture',-2700,'홍산 이후의 소하연문화','society','홍산문화와 하가점하층문화 사이에 놓인 요서의 후기 신석기 문화입니다. 츠펑 조사에서는 소하연 단계의 유물이 드물고, 지역별 전환 시기와 계승 관계는 연구 중입니다.','기원전 3천년기 · 츠펑 조사 편년','chifengSurvey',[118.98,42.27]],
  ['lower-xiajiadian',-1700,'하가점하층문화의 석성 취락과 토기','society','요서와 내몽골 동남부의 초기 청동기 문화입니다. 석성 취락과 대전자 묘지의 채색 토기가 대표적입니다. 이를 초기 고조선과 연결하는 견해가 있고, 국가의 성립 및 영역을 판단하는 기준에는 차이가 있습니다.','기원전 2000~1200년경 · 츠펑 조사 편년','xiajiadianBurial',[118.95,42.24]],
+ ['goj-early-state-view',-1500,'윤명철이 본 초기 고조선과 해륙 교류','state','윤명철은 요서의 홍산문화와 하가점하층문화, 요동반도와 대동강 주변의 고인돌·토기를 함께 살펴, 늦어도 기원전 15세기 전후에는 원조선이 도시국가 형태였을 것으로 추정합니다. 건국 시기를 기원전 2000년 전후까지 올려 보는 견해도 있으며, 어떤 유적을 고조선과 연결하느냐에 따라 결론이 달라집니다.','기원전 15세기 전후 · 윤명철의 추정','yoonEarlyState',[122.4,40.9]],
  ['goj-network',-800,'고조선이 형성되던 여러 지역','state','윤명철은 요서·요동과 압록강·대동강·송화강 등 여러 수계를 검토하고, 발해만과 황해까지 연결되는 해륙 문명권을 제안합니다. 지도에서 기원전 800년은 초기 여러 지역을 둘러보는 대표 시점입니다. 유물의 분포와 교류의 범위가 같은 국가의 지배 영역을 뜻하지는 않습니다.','기원전 1천년기 전반 · 시기 개괄','yoonCivilization',[121.8,40.9]],
  ['goj-yan-frontier',-250,'연의 동쪽 진출과 고조선의 경계','war','『위략』은 연 장수 진개가 고조선의 서쪽을 공격해 땅을 빼앗고 만번한을 경계로 삼았다고 전합니다. 연의 물질문화가 확산된 요동 중부와 세형동검문화가 이어진 요동 동부를 비교해 천산산맥 부근을 접경으로 보는 견해가 있습니다.','기원전 3세기 무렵 · 변화 뒤의 대표 시점','yanFrontier',[123.65,41.15]],
  ['buyeo-rise',-150,'고조선과 나란히 등장하는 부여','state','부여라는 이름은 중국의 이른 문헌에 등장합니다. 윤명철은 위만조선과 겹치는 시기에 부여가 존재했다고 보고, 눈강과 송화강이 합류하는 대안(다안)과 농안 일대를 주목합니다. 초기 국가 성립 연대와 중심지에는 여러 해석이 있습니다. 이승호는 두 나라가 전한을 사이에 두고 경쟁했다고 해석합니다.','기원전 2세기경 · 대표 시점','yoonFive',[124.3,45.6]],
@@ -32,19 +41,32 @@ const northernEvents=[
  ['buyeo-494',494,'부여 왕실이 고구려에 귀부하다','state','『삼국사기』는 494년 물길의 압박 속에서 부여 왕실이 고구려에 항복했다고 기록합니다. 이후에도 부여의 이름과 계승 의식은 고구려와 백제의 사료에 이어집니다.','494년','buyeoChange',[125.18,44.43]],
  ['buyeo-sabi',538,'백제, 사비로 옮겨 남부여를 칭하다','state','백제 성왕은 사비에 도읍을 옮기고 남부여를 국호로 삼았습니다. 부여를 계승한다는 백제의 정치적 정체성을 보여 주는 기록입니다.','538년','southernBuyeo',[126.91,36.28]]
 ];
+for(const [id,year,region,title,detail,date,source,geo] of [
+ ['yangshao-early',-5000,'ea','황허 중류의 초기 양사오 문화','황허 유역의 신석기 취락에서는 기장 농경과 여러 양식의 토기가 발달했습니다. 요서의 조보구·홍산과 함께 동아시아의 여러 정착 사회를 비교할 수 있습니다. 점은 황허 중류의 대표 위치입니다.','기원전 5천년기 · 초기 양사오','eastAsiaNeolithic',[110.8,34.72]],
+ ['erlitou-1700',-1700,'ea','황허 중류의 얼리터우','허난의 얼리터우는 기원전 1750년 무렵 이미 큰 지역 중심지로 성장했습니다. 궁전 구역과 청동기·옥장식 제작 흔적이 남아 있습니다. 후대 문헌의 하 왕조와 연결하는 해석에는 논의가 이어집니다.','기원전 1750년 무렵 이후 · 지역 중심지','erlitouAtlas',[112.69,34.69]],
+ ['early-korea-bronze',-1950,'kr','요동과 한반도의 초기 청동기','요동과 한반도의 여러 지역에서 토기와 취락 양식이 바뀌고 초기 청동기가 등장했습니다. 시점에는 지역차가 있으며 요서의 하가점하층문화와 함께 살펴볼 수 있습니다. 점은 요동의 대표 위치입니다.','기원전 2천년기 전반 · 지역에 따라 차이','earlyKoreaBronze',[122.18,40.43]]
+]){
+ events.push({id,year,region,title,topic:'society',detail,date,source});
+ places[id]=geo;
+}
 const northernIds=new Set();
 for(const [id,year,title,topic,detail,date,source,geo] of northernEvents){
  events.push({id,year,title,topic,detail,date,source,region:'kr'});
  places[id]=geo;
  northernIds.add(id);
 }
+events.find(event=>event.id==='goj').source='dangunDates';
 events.sort((a,b)=>a.year-b.year);
 
 const northernSeries={
  gojoseon:[
+  [-5000,'zhaobaogou-5000','요서의 신석기 · 홍산 이전','기원전 5000년 무렵 서요하 일대의 정착 사회를 봅니다.'],
   [-3500,'hongshan-jade','홍산문화 · 우하량의 옥기','요서의 옥기와 제의에서 고조선의 선행 배경을 찾는 견해를 봅니다.'],
-  [-2700,'xiaoheyan-culture','소하연문화 · 홍산 이후','홍산과 초기 청동기 사이의 요서로 이동합니다.'],  [-2333,'goj','건국 전승','단군과 기원전 2333년 전승을 읽습니다.'],
-  [-1700,'lower-xiajiadian','하가점하층문화 · 요서의 초기 청동기','석성 취락과 채색 토기가 고조선 형성과 어떻게 연결되는지 살펴봅니다.'],
+  [-2700,'xiaoheyan-culture','소하연문화 · 홍산 이후','홍산과 초기 청동기 사이의 요서로 이동합니다.'],
+  [-2333,'goj','건국 전승','단군과 기원전 2333년 전승을 읽습니다.'],
+  [-2000,'lower-xiajiadian','기원전 2000년 · 초기 청동기와 고조선 형성론','하가점하층의 석성 취락과 요동·한반도 초기 청동기를 비교합니다.'],
+  [-1700,'lower-xiajiadian','하가점하층의 석성 취락','요서의 초기 청동기 중심을 황허의 얼리터우와 나란히 봅니다.'],
+  [-1500,'goj-early-state-view','윤명철이 본 원조선의 도시국가','요서·요동·대동강과 황해를 잇는 해륙 문명권의 관점을 읽습니다.'],
   [-800,'goj-network','고조선 문명권의 여러 중심','요서·요동에서 압록강·대동강과 송화강까지 함께 봅니다.'],
   [-400,'goj-early','연의 진출 전 고조선','요서·요동에서 한반도 서북부까지 이어지는 넓은 시나리오를 봅니다.'],
   [-250,'goj-yan-frontier','연의 진출 이후','서쪽 추정 범위가 줄어든 모습을 비교합니다.'],
@@ -63,12 +85,32 @@ const northernSeries={
 };
 
 const northernViews={
- yoon:'추정 강역·영향권',
+ yoon:'윤명철 문명권',
  routes:'윤명철 해륙 교류',
  comparison:'중심지 비교',
  atlas:'경계 자료'
 };
+const gojoseonComparisons=[
+ [-5250,-4800,[['요서 · 서요하','zhaobaogou-5000'],['황허 중류','yangshao-early'],['장강 하류','hemudu']]],
+ [-4800,-4500,[['요서 · 서요하','zhaobaogou-5000'],['황허 중류','banpo-yangshao'],['장강 하류','hemudu']]],
+ [-4500,-4000,[['요서 · 서요하','hongshan-jade'],['황허 중류','banpo-yangshao']]],
+ [-4000,-3600,[['요서 · 서요하','hongshan-jade'],['황허 중류','banpo-yangshao'],['한반도 · 한강','amsa-neolithic']]],
+ [-3600,-3300,[['요서 · 서요하','hongshan-jade'],['황허 하류 · 산둥','dawenkou'],['한반도 · 한강','amsa-neolithic']]],
+ [-3300,-3000,[['요서 · 서요하','hongshan-jade'],['황허 하류 · 산둥','dawenkou'],['장강 하류','liangzhu'],['한반도 · 한강','amsa-neolithic']]],
+ [-3000,-2600,[['요서 · 서요하','xiaoheyan-culture'],['장강 하류','liangzhu']]],
+ [-2600,-2300,[['요서 · 서요하','xiaoheyan-culture'],['황허 하류','longshan'],['장강 하류','liangzhu']]],
+ [-2300,-2000,[['요서 · 서요하','xiaoheyan-culture'],['황허 하류','longshan']]],
+ [-2000,-1900,[['요서 · 초기 청동기','lower-xiajiadian'],['황허 하류','longshan'],['요동·한반도','early-korea-bronze']]],
+ [-1900,-1750,[['요서 · 초기 청동기','lower-xiajiadian'],['요동·한반도','early-korea-bronze']]],
+ [-1750,-1600,[['요서 · 초기 청동기','lower-xiajiadian'],['황허 중류','erlitou-1700'],['요동·한반도','early-korea-bronze']]],
+ [-1600,-1450,[['요서 · 초기 청동기','lower-xiajiadian'],['황허 중류','shang'],['요동·한반도','early-korea-bronze']]]
+];
+const gojoseonPeers=year=>gojoseonComparisons.find(([from,to])=>from<=year&&year<to)?.[2];
 const northernSites={
+ xiaoheyan:{name:'소하연문화 조사 지역',geo:[118.98,42.27],detail:'츠펑 조사에서 확인된 후기 신석기 단계입니다. 지도 점은 츠펑 일대의 대표 위치입니다.',source:'chifengSurvey'},
+ lowerxia:{name:'하가점하층 · 츠펑 일대',geo:[118.95,42.24],detail:'석성 취락과 채색 토기 등을 남긴 요서 초기 청동기 문화의 조사 지역입니다. 지도 점은 츠펑 일대의 대표 위치입니다.',source:'chifengSurvey',compare:'earlyGojDates'},
+ earlyLiaodong:{name:'요동 · 초기 청동기',geo:[122.18,40.43],detail:'요하와 요동의 초기 금속기와 취락 연구는 고조선의 형성 배경을 살펴보는 자료입니다. 점은 요동 지역의 대표 위치입니다.',source:'earlyKoreaBronze'},
+ earlyDaedong:{name:'대동강 · 초기 사회',geo:[125.75,39.03],detail:'대동강 유역의 토기와 무덤은 한반도 북부 초기 사회의 변화를 보여 줍니다. 윤명철은 요동반도와 이 지역을 고조선 형성의 중요한 공간으로 함께 살핍니다.',source:'yoonEarlyState',compare:'earlyKoreaBronze'},
  niuheliang:{name:'우하량 유적',geo:[119.4525,41.2708],detail:'홍산문화 후기의 제의·매장 중심지입니다. 제단과 돌무지무덤, 여신묘, 옥기가 확인됐습니다.',source:'hongshanSites',compare:'hongshanRites',artifact:'hongshan-jade'},
  hongshanhou:{name:'홍산후 유적',geo:[118.9914,42.3219],detail:'홍산문화의 이름이 유래한 유적입니다. 반지하 주거지와 토기·석기·골기가 발견됐습니다.',source:'hongshanSites'},
  weijiawopu:{name:'웨이자워푸 유적',geo:[118.9615,42.1402],detail:'츠펑 남쪽의 홍산문화 취락입니다. 100기 넘는 반지하 집터와 저장 구덩이가 발굴됐습니다.',source:'hongshanSites'},
@@ -89,6 +131,13 @@ const northernSites={
  songnen:{name:'송눈평원',geo:[124.78,46.50],kind:'area',detail:'윤명철은 송화강과 눈강 유역의 평야와 초원을 부여의 농경·목축·수운을 함께 설명할 수 있는 공간으로 읽습니다.',source:'yoonBuyeo'},
  jolbon:{name:'홀본(졸본) 일대',geo:[125.39,41.29],kind:'area',detail:'고구려의 초기 중심 지역으로 거론되는 환인 일대입니다. 윤명철은 부여계와 고구려의 연관에 주목합니다. 연결선은 건국 전승과 계승 의식의 관계를 보여 줍니다.',source:'buyeoLinks',compare:'yoonFive'},
  sabi:{name:'사비·남부여',geo:[126.91,36.28],kind:'area',detail:'538년 백제 성왕이 도읍을 옮기고 남부여를 칭한 곳입니다. 지도에 나타나는 연결은 백제의 부여 계승 의식을 가리킵니다.',source:'southernBuyeo',compare:'yoonFive'}
+};
+const earlyGojPerspective={
+ name:'고조선 형성 배경 · 윤명철의 관점',label:'초기 고조선 형성론',labelPoint:[123.2,39.25],
+ period:'기원전 2333년 건국 전승~기원전 10세기 무렵 · 초기 문명권 해석',
+ summary:'요서와 요동에서 압록강·대동강 유역 및 황해 북부까지, 윤명철이 고조선 형성의 배경으로 함께 검토한 공간을 잇습니다. 기원전 2333년 건국 전승과 기원전 2000년 전후 성립설은 따로 읽고, 점선은 비교할 지역을 가리킵니다. 윤명철은 기원전 15세기 전후에 이미 도시국가 형태였을 가능성을 제시했습니다.',
+ sources:['yoonCivilization','yoonEarlyState','earlyGojDates','dangunDates','chifengSurvey'],
+ outline:[[117.9,41.15],[119.45,43.1],[121.1,43.45],[123.3,42.8],[125.2,42.45],[127.12,41.35],[127.65,39.45],[126.25,38.35],[124.4,38.08],[122.9,39.12],[121.05,39.88],[119.72,40.12],[117.9,41.15]]
 };
 
 Object.assign(sources,{

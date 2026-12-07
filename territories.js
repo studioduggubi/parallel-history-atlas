@@ -124,6 +124,7 @@ function showTerritoryDetail(entry,{films=false,branches=false}={}){
   contextualActions(history?'':'AI로 역사 흐름 보기')+
   (records.length?'<div class="record-list">'+records.map(event=>record(event)).join('')+'</div>':'')+
   '<div class="modal-actions polity-references">'+[...refs,ref].map(sourceLink).join('')+
+  (key==='Gojoseon'?'<button type="button" data-korean-stop="gojoseon">윤명철 문명권 지도</button><button type="button" data-north-guide="gojoseon">고조선 시대 선택</button>':'')+
   '<span data-polity-article="'+safe(article)+'"></span>'+
   (story||region==='eu'?'<button type="button" data-region-timeline="europe">유럽 연표</button>':'')+'</div>');
  loadPolityArticle($('#dialog-body'));
@@ -162,8 +163,11 @@ function applyTerritories(data, year) {
  scheduleMap();
 }
 function missingTerritoryStatus(){
- return northernActive()&&state.northernView!=='atlas'&&northernCultureAt(state.year)
-  ?'유적 분포 자료':'이 시기의 경계 자료 없음';
+ if(northernActive()&&state.northernView!=='atlas'){
+  if(state.northernTopic==='gojoseon'&&state.year>=-2333&&state.year<-900)return '유적과 초기 문명권 견해';
+  if(northernCultureAt(state.year))return '유적 분포 자료';
+ }
+ return '이 시기의 경계 자료 없음';
 }
 function refreshTerritories(immediate = false) {
  const year = territoryState.on ? territorySnapshot(state.year) : null;

@@ -11,6 +11,11 @@ function northernLayers(){
   layers.push({topic:'liaoxi',label:culture.name,labelPoint:culture.labelPoint,
    sites:culture.sites,comparison:culture.sites,links:[],culture});
  }
+ if(state.northernTopic==='gojoseon'&&year>=-2333&&year<-900){
+  const sites=['earlyLiaodong','earlyDaedong'];
+  layers.push({topic:'gojoseon',label:'고조선 문명권 · 형성 배경',labelPoint:[124.45,39.6],reach:earlyGojPerspective,
+   sites,comparison:sites,links:[['earlyLiaodong','earlyDaedong']]});
+ }
  if(year>=-900&&year<-108){
   const later=year>=-194;
   const reach=northernInfluenceAt('gojoseon',year);
@@ -116,6 +121,7 @@ function drawNorthernMap(draw,projection,front,layers){
  for(const layer of layers){
   const color=northernColors[layer.topic];
   const extent=showAreas?northernExtentFor(layer.topic,state.year):null;
+  if(layer.reach===earlyGojPerspective&&showAreas)continue;
   const place=extent&&layer.topic==='gojoseon'?[124.25,40.45]:layer.labelPoint;
   if(front(place)){
    const [x,y]=projection(place);
@@ -126,7 +132,7 @@ function drawNorthernMap(draw,projection,front,layers){
  for(const layer of layers){
   const color=northernColors[layer.topic];
   if(showAreas&&regionalView&&layer.reach&&front(layer.reach.labelPoint)){
-   const box=label(layer.reach.label,...projection(layer.reach.labelPoint),color);
+   const box=label(layer.reach.label,...projection(layer.reach.labelPoint),color,layer.reach===earlyGojPerspective);
    if(box)northernHits.push({...box,topic:layer.topic,reach:layer.reach});
   }
   if(!regionalView&&!routeView&&!comparison)continue;

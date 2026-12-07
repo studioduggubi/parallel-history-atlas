@@ -146,6 +146,12 @@ let branchBack=null;
 function followBranchRecord(id,region){
  const record=byId.get(id);
  if(!record)return;
+ const gojoseonStep=northernSeries.gojoseon.find(([,key])=>key===id);
+ if(gojoseonStep){
+  visitNorthern('gojoseon',gojoseonStep[0]);
+  showEvent(id);
+  return;
+ }
  if(id==='tianyuan-cave'||northeastIceSites.some(([site])=>site===id)){
   openIceMap({id,year:record.year},'northeast');
   showEvent(id);
