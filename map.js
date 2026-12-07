@@ -17,7 +17,7 @@ const terrainViews={
  sahara:[11.2,24.8,3]
 };
 let mapWidth=0,mapHeight=0,mapFrame=0,mapPoints=[],mapLines=[];
-let gojoseonMapPoints=[], culturePoints=[];
+let culturePoints=[];
 let spinFrame=0,spinLast=0,screenProjection=null,expandedRecord=null;
 function locationOf(eventId) {
  const event=byId.get(eventId);
@@ -70,9 +70,9 @@ function drawMap(){
  const ice=iceActive();
  if(ice)paintPaleoCoast(draw);
  const regionalLayers=state.northernView!=='atlas'&&territoryState.on?northernLayers():[];
- const polities=ice?[]:mapTerritories();
- const showRegionalMap=regionalLayers.some(layer=>!layer.culture);
- const regionalCloseup=showRegionalMap&&(state.focus==='east'||mapState.scale>=4);
+ const polities=ice?[]:mapTerritories(regionalLayers);
+ const overviewTopic=showNorthernOverview()?overviewNorthernTopic(state.year):null;
+ const regionalCloseup=!showNorthernOverview()&&regionalLayers.some(layer=>!layer.culture)&&(state.focus==='east'||mapState.scale>=4);
  const cultureEvent=regionalLayers.find(layer=>layer.culture)?.culture.event;
  const war=activeWar();
  if(polities.length){
@@ -99,7 +99,8 @@ function drawMap(){
  const hideCulturalRecord=!state.tour&&!war;
  const markers=rows.filter(row=>!(state.koreaTheme&&row.key==='kr'))
   .filter(row=>!(hideCulturalRecord&&cultureIds.has(row.event?.id))||state.id===row.event?.id)
-  .filter(row=>row.key!=='kr'||(!regionalCloseup&&(!cultureEvent||cultureEvent!==row.event?.id))).map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
+  .filter(row=>row.key!=='kr'||(!regionalCloseup&&(!cultureEvent||cultureEvent!==row.event?.id)))
+  .filter(row=>overviewTopic!=='gojoseon'||!['goj','goj-early','goj-network','goj-yan-frontier','wiman','goj-war'].includes(row.event?.id)).map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
   .filter(({row,geo})=>geo&&front(geo)&&(state.focus==='all'||stopAt()||row.key==='kr'||row.event?.id===state.id||d3.geoDistance(focusRegion().center,geo)<=.7));
  const recordPoints=markers.map(({geo})=>projection(geo));
  const rivers=paintAtlasRivers(draw,projection);
@@ -113,8 +114,7 @@ function drawMap(){
  const marked=[...recordPoints,...culturePoints.map(({x,y})=>[x,y])];
  const labels=drawMapLabels(polities,projection,front,marked,[...siteLabels,...culturePoints]);
  drawCulturePoints(culturePoints);
- gojoseonMapPoints=showRegionalMap?[]:drawGojoseon(projection,front,polities);
- drawNorthernMap(draw,projection,front,regionalLayers);
+ drawNorthernMap(draw,projection,front,regionalLayers,[...marked,...labels]);
  drawKoreaMap(draw,projection,front,[...marked,...labels,...northernHits.map(({x,y})=>[x,y])]);
  drawAtlasRiverLabels(rivers,projection,front,[...marked,...labels,...northernHits.map(({x,y})=>[x,y])]);
 
@@ -199,27 +199,6 @@ function drawCulturePoints(points){
   context.lineWidth=1.6;
   context.stroke();
  }
-}
-function drawGojoseon(projection,front,polities){
- if(state.year<-500||state.year>-109||state.tour||!territoryState.on)return [];
- if(!['east','all'].includes(state.focus))return [];
- if(!state.koreaTheme||polities.some(entry=>entry.name==='Gojoseon'))return [];
- const geo=[125.75,39.03];
- if(!front(geo))return [];
- const [x,y]=projection(geo);
- if(x<8||x>mapWidth-115||y<165||y>mapHeight-167)return [];
- context.beginPath();
- context.arc(x,y,4,0,Math.PI*2);
- context.fillStyle='#d9d7b8';
- context.fill();
- context.font='700 12px sans-serif';
- context.textAlign='left';
- context.textBaseline='middle';
- context.strokeStyle='#172d32';
- context.lineWidth=3;
- context.strokeText('고조선 관련 지역',x+8,y);
- context.fillText('고조선 관련 지역',x+8,y);
- return [[x,y],[x+42,y]];
 }
 function resizeMap() {
  const rect=canvas.getBoundingClientRect();
@@ -339,13 +318,6 @@ function pick(event){
   hideExpandedRecord();
   return;
  }
- if(gojoseonMapPoints.some(point=>distance(point)<13)){
-  closeTerritory();
-  hideExpandedRecord();
-  northernSeriesGuide('gojoseon');
-  return;
- }
-
  if(hit) {
   closeTerritory();
   showExpandedRecord(hit.p.id);

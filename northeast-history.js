@@ -1,7 +1,7 @@
 Object.assign(sources,{
  goguSpheres:['동북아역사재단 · 고구려통사 10, 영역과 세력권','https://www.nahf.or.kr/web/portal/file/pdfView/nn/70027_202412131039075640#page=29'],
  goguDalingCampaign:['국사편찬위원회 · 광개토왕의 대릉하 방면 공세','https://contents.history.go.kr/front/nh/print.do?levelId=nh_005_0030_0020_0010'],
- goguDalingFrontier:['김진한 · 고구려의 요서 동부 확보와 그 시기','https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART002095760'],
+ goguDalingFrontier:['이성제 · 고구려의 요서 동부 확보와 그 시기','https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART002095760'],
  goguDalingDebate:['고대 동아시아의 접경, 요서 · 고구려와 요서 경계 논쟁','https://journal.kci.go.kr/causaron/archive/articlePdf?artiId=ART002551991#page=21'],
  yoonGoguryeo:['윤명철 · 고구려의 요동 장산군도의 해양전략적 가치연구','https://kci.go.kr/kciportal/landing/article.kci?arti_id=ART000863187'],
  yoonBalhae:['윤명철 · 동해를 건넌 발해인','https://www.seoul.co.kr/news/1999/09/30/19990930013001'],
@@ -27,6 +27,7 @@ Object.assign(northernSites,{
  dongmosan:{name:'동모산 일대',geo:[128.24,43.35],kind:'candidate',detail:'대조영이 발해를 세운 곳으로, 오늘날 돈화 부근이 거론됩니다. 지도는 건국지를 둘러싼 개략 범위를 표시합니다.',source:'balStart'},
  sanggyeong:{name:'상경 용천부',geo:[129.18,44.12],detail:'무단강 유역 닝안에 남은 발해의 수도입니다. 궁성과 대로, 격자형 도성 구조가 확인됩니다.',source:'balExtent'},
  donggyeong:{name:'동경 용원부 비정지',geo:[130.30,42.85],kind:'candidate',detail:'오늘날 훈춘의 팔련성은 동경 용원부의 유력한 후보입니다. 일본으로 이어지는 교통로와 가까운 곳입니다.',source:'balExtent'},
+ lowerAmur:{name:'흑룡강 하류 방면',geo:[137.06,50.15],kind:'area',detail:'선왕 때 발해가 흑룡강 하류까지 진출하고 흑수말갈을 압박했다는 해석이 있습니다. 표식은 하류 일대를 알아보기 위한 대표점입니다.',source:'balPeak',compare:'balExtent'},
  amur:{name:'흑룡강·우수리강 합류부',geo:[134.95,48.42],detail:'발해 북방 강역을 논의할 때 자주 언급되는 기준점입니다. 하류 여러 집단과 발해의 관계, 통치 범위에는 견해 차이가 있습니다.',source:'balDebate'},
  dengzhou:{name:'등주',geo:[120.75,37.81],detail:'산둥반도의 항구입니다. 발해의 조공로와 연결됐고, 732년에는 발해 수군이 등주를 공격했습니다.',source:'balRoad',compare:'yoonBalhae'},
  noto:{name:'노토반도 일대',geo:[136.97,37.29],detail:'발해 사절선이 도착했던 일본 동해 연안의 한 구간입니다. 점선은 사절과 교역이 오간 방향을 나타냅니다.',source:'yoonBalhae'}
@@ -93,9 +94,9 @@ const northeastStages={
   {from:740,name:'발해',period:'8세기 중엽~9세기 초',summary:'문왕 때 상경 등 여러 도성이 정비되던 구간입니다. 무단강과 두만강, 연해주 남부 방면을 중심으로 한 개략도입니다.',sources:['balStart','balExtent','balRoad','yoonBalhae'],
    center:[129.2,43.4],labelPoint:[130.7,44.3],sites:['dongmosan','sanggyeong','donggyeong','noto','dengzhou'],links:[['sanggyeong','donggyeong','noto'],['sanggyeong','yalu','dengzhou']],
    outline:[[124.15,41.21],[124.90,42.64],[126.36,44.67],[129.36,46.0],[132.45,46.19],[134.6,45.65],[134.6,44.1],[132.04,42.89],[130.17,41.89],[128.62,40.47],[127.6,39.45],[126.03,39.46],[124.15,41.21]]},
-  {from:830,name:'발해',period:'선왕 때의 확장 이후~926년',summary:'송화강 동부에서 흑룡강·우수리강 방면과 연해주, 한반도 북부를 잇는 전성기 추정 범위입니다. 서쪽 요동 내륙과 흑룡강 하류의 실제 지배 깊이에는 견해 차이가 있어 경계를 개략적으로 그렸습니다.',sources:['balPeak','balExtent','balDebate','balRoad','yoonBalhae'],
-   center:[129.2,44.3],labelPoint:[130.3,45.8],sites:['sanggyeong','donggyeong','amur','noto','dengzhou'],links:[['sanggyeong','amur'],['sanggyeong','donggyeong','noto'],['sanggyeong','yalu','dengzhou']],
-   outline:[[123.55,41.6],[124.2,43.1],[125.98,44.70],[128.22,46.32],[130.07,47.34],[133.04,47.86],[134.93,48.50],[137.46,47.88],[138.36,46.61],[137.52,45.30],[135.36,44.42],[133.44,42.99],[130.73,42.30],[129.29,40.78],[127.48,39.18],[125.85,39.04],[124.33,40.06],[123.55,41.6]]}
+  {from:830,name:'발해',period:'선왕 때의 확장 이후~926년',summary:'요양·선양 일대에서 송화강과 흑룡강·우수리강 합류부, 연해주와 대동강·원산만에 이르는 넓은 전성기 견해를 그렸습니다. 동해 항로는 일본으로 건너간 사절의 발자취를 보여 줍니다.',sources:['balPeak','balExtent','balDebate','balRoad','yoonBalhae'],
+   center:[129.2,44.3],labelPoint:[130.3,45.8],sites:['liaoyang','sanggyeong','donggyeong','amur','lowerAmur','noto','dengzhou'],links:[['sanggyeong','amur','lowerAmur'],['sanggyeong','donggyeong','noto'],['sanggyeong','yalu','dengzhou']],
+   outline:[[123.0,40.56],[123.04,41.24],[123.36,42.02],[124.2,43.1],[125.98,44.70],[128.22,46.32],[130.07,47.34],[133.04,47.86],[134.93,48.50],[137.46,47.88],[138.36,46.61],[137.52,45.30],[135.36,44.42],[133.44,42.99],[130.73,42.30],[129.29,40.78],[127.48,39.18],[125.85,39.04],[124.33,40.06],[123.0,40.56]]}
  ]
 };
 const northeastEnd={goguryeo:668,balhae:926};
@@ -111,7 +112,7 @@ Object.assign(northernExtents.earlyGoj,{
 });
 Object.assign(northernExtents.beforeYan,{
  strength:'low',
- summary:'연의 동쪽 진출 이전의 넓은 강역 추정입니다. 요서 일부부터 요동, 압록강과 한반도 서북부까지 표시했습니다. 대릉하까지 통치했는지는 견해가 갈립니다.',
+ summary:'연의 동쪽 진출 이전의 넓은 강역 추정입니다. 대릉하 유역을 포함하는 넓은 견해를 따라 요서 동부에서 요동·압록강·대동강까지 표시했습니다. 대릉하 유역의 편입 범위에는 여러 해석이 있습니다.',
  outline:[[117.7,40.62],[118.75,41.79],[120.11,42.59],[122.73,43.17],[124.77,43.04],[126.64,42.58],[127.85,41.64],[128.17,40.32],[127.11,38.99],[125.9,38.17],[124.34,39.42],[122.02,39.6],[120.88,40.29],[119.02,39.81],[117.7,40.62]]
 });
 
@@ -153,12 +154,19 @@ const goguryeoReach={
  sources:['goguSpheres','goguDalingCampaign','goguDalingFrontier','yoonGoguryeo'],
  outline:[[119.59,41.41],[120.05,43.16],[121.44,44.77],[123.34,45.79],[126.59,46.19],[128.91,46.61],[131.98,46.13],[133.64,44.86],[133.34,43.34],[131.03,41.75],[128.31,40.61],[125.3,40.42],[123.1,40.78],[121.4,40.87],[119.59,41.41]]
 };
+const balhaeReach={
+ name:'발해의 흑룡강 하류 진출',label:'흑룡강 하류 진출',labelPoint:[136.8,49.85],period:'선왕 때 확대된 북방 활동권',
+ summary:'선왕 때 흑룡강 하류까지 개척하고 흑수말갈을 압박한 기록을 바탕으로 북방 진출 방향을 그렸습니다. 발해의 지방 행정 중심과 북방 활동 범위를 나누어 살펴볼 수 있습니다.',
+ sources:['balPeak','balExtent','balDebate'],
+ outline:[[133.41,47.85],[134.62,49.3],[136.64,50.65],[138.3,50.30],[138.58,49.17],[137.37,47.68],[135.01,47.43],[133.41,47.85]]
+};
 function northernCultureAt(year){
  return earlyLiaoxiCultures.find(culture=>culture.from<=year&&year<culture.to);
 }
 function northernInfluenceAt(topic,year){
  if(topic==='gojoseon'&&year>=-900&&year<-300)return gojoseonCulturalReach;
  if(topic==='goguryeo'&&year>=405&&year<600)return goguryeoReach;
+ if(topic==='balhae'&&year>=830&&year<926)return balhaeReach;
  return null;
 }
 

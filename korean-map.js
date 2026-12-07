@@ -99,7 +99,7 @@ function drawKoreaMap(draw,projection,front,occupied){
   if(related)active.sort((a,b)=>Number(related.includes(b[2]))-Number(related.includes(a[2])));
   for(const [, ,id,polity,alternate] of active){
    if(id===state.id&&main&&koreaSiteNames.has(id))continue;
-   if(state.northernView!=='atlas'&&polity==='balhae'&&id==='bal-capital')continue;
+   if(northernHits.some(hit=>hit.id==='sanggyeong')&&polity==='balhae'&&id==='bal-capital')continue;
    site(id,places[id],alternate||koreaSiteNames.get(id),koreaSiteColors[polity]);
   }
  }

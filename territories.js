@@ -278,16 +278,15 @@ function warPanel(panel,year){
 const featuredPolities = new Set(['Joseon','Goryeo','Goguryeo','Baekje','Silla','Balhae','Unified Silla','Gojoseon','Korean Empire',
  'Ottoman Empire','Ottoman Beylik','Byzantine Empire','Republic of Korea',"Democratic People's Republic of Korea",
  'Early Dynastic Period of Egypt','Sumerian City-States','Mamluk Sultanate','Republic of Turkey']);
-function mapTerritories(){
+function mapTerritories(layers=territoryState.on&&state.northernView!=='atlas'?northernLayers():[]){
  const panel=territoryState.panel;
  if(!panel)return [];
  if(activeWar())return warPanel(panel,territoryState.era);
- const customized=northernActive()&&state.northernView!=='atlas';
+ const drawn=new Set(layers.map(layer=>layer.topic));
  const active=panel.filter(entry=>{
-  if(entry.name==='Gojoseon')return state.year<=-109&&!customized;
-  if(!customized)return true;
-  if(entry.name==='Goguryeo'||entry.name==='Kingdom of Goguryeo')return !northeastStageAt('goguryeo',state.year);
-  if(entry.name==='Balhae'||entry.name==='Balhae Kingdom')return !northeastStageAt('balhae',state.year);
+  if(entry.name==='Gojoseon')return state.year<=-109&&!drawn.has('gojoseon');
+  if(entry.name==='Goguryeo'||entry.name==='Kingdom of Goguryeo')return !drawn.has('goguryeo');
+  if(entry.name==='Balhae'||entry.name==='Balhae Kingdom')return !drawn.has('balhae');
   return true;
  });
  if(territoryState.dense)return active;

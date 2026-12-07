@@ -85,6 +85,7 @@ const northernSeries={
 };
 
 const northernViews={
+ overview:'한국 고대국가 강역',
  yoon:'윤명철 문명권',
  routes:'윤명철 해륙 교류',
  comparison:'중심지 비교',

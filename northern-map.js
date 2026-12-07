@@ -3,15 +3,16 @@ let northernHits=[];
 let northernShapes=[];
 
 function northernLayers(){
- if(!northernActive())return [];
+ const overview=showNorthernOverview();
+ if(!overview&&!northernActive())return [];
  const year=state.year;
  const layers=[];
  const culture=northernCultureAt(year);
- if(culture){
+ if(culture&&!overview){
   layers.push({topic:'liaoxi',label:culture.name,labelPoint:culture.labelPoint,
    sites:culture.sites,comparison:culture.sites,links:[],culture});
  }
- if(state.northernTopic==='gojoseon'&&year>=-2333&&year<-900){
+ if((overview||state.northernTopic==='gojoseon')&&year>=-2333&&year<-900){
   const sites=['earlyLiaodong','earlyDaedong'];
   layers.push({topic:'gojoseon',label:'고조선 문명권 · 형성 배경',labelPoint:[124.45,39.6],reach:earlyGojPerspective,
    sites,comparison:sites,links:[['earlyLiaodong','earlyDaedong']]});
@@ -26,7 +27,7 @@ function northernLayers(){
    links:[['west','liao','yalu','pyongyang'],['liao','bay','shandong'],['bay','pyongyang'],...(later?[]:[['liao','jilin']])]
   });
  }
- if(year>=-194&&year<494){
+ if(!overview&&year>=-194&&year<494){
   const late=year>=330;
   layers.push({
    topic:'buyeo',label:late?'후기 부여':'부여 생활권',labelPoint:late?[124.1,44.85]:[123.5,45.8],
@@ -35,7 +36,7 @@ function northernLayers(){
    links:late?[['nangang','jilin','jolbon']]:[['qiqihar','daan','nangang','jilin'],['daan','songnen']]
   });
  }
- if(year>=494&&year<=538){
+ if(!overview&&year>=494&&year<=538){
   layers.push({
    topic:'buyeo',label:year===538?'부여의 계승':'부여의 귀부',labelPoint:[121.9,44.25],
    sites:year===538?['nangang','jilin','jolbon','sabi']:['nangang','jilin','jolbon'],
@@ -56,13 +57,14 @@ function northernLayers(){
  return layers;
 }
 
-function drawNorthernMap(draw,projection,front,layers){
+function drawNorthernMap(draw,projection,front,layers,occupied){
  northernHits=[];
  northernShapes=[];
  if(!layers.length)return;
  const comparison=state.northernView==='comparison';
  const placed=[];
- const showAreas=state.northernView==='yoon';
+ const overview=showNorthernOverview();
+ const showAreas=overview||state.northernView==='yoon';
  const shape=(topic,extent,kind)=>({topic,extent,kind,geometry:{type:'Polygon',coordinates:[extent.outline]}});
  const outer=showAreas?layers.filter(layer=>layer.reach).map(({topic,reach})=>shape(topic,reach,'reach')):[];
  const inner=layers.flatMap(layer=>{
@@ -74,21 +76,23 @@ function drawNorthernMap(draw,projection,front,layers){
  for(const {topic,extent,kind,geometry} of northernShapes){
   const color=northernColors[topic];
   const soft=extent.strength==='low';
-  const opacity=kind==='reach'?'22':kind==='culture'?'53':soft?'40':'5a';
+  const opacity=kind==='reach'?'25':kind==='culture'?'53':soft?'58':'68';
   draw(geometry,color+opacity,null);
   context.setLineDash(kind==='reach'?[2,5]:kind==='culture'?[5,4]:soft?[5,3]:[]);
   draw(geometry,null,'#193136',2.25);
-  draw(geometry,null,color+'cb',kind==='reach'?1.05:1.4);
+  draw(geometry,null,color+'e8',kind==='reach'?1.25:1.65);
   context.setLineDash([]);
  }
+ const toolbarBottom=$('.ice-tools').getBoundingClientRect().bottom-canvas.getBoundingClientRect().top+10;
  function label(value,x,y,color,bold=false){
   context.textAlign='center';
   context.textBaseline='middle';
   context.font=bold?'750 13px sans-serif':'650 12px sans-serif';
   const half=context.measureText(value).width/2;
-  const top=mapWidth<=690?184:149;
+  const top=Math.max(mapWidth<=690?184:149,toolbarBottom);
   if(x-half<8||x+half>mapWidth-8||y<top||y>mapHeight-181)return null;
   if(placed.some(box=>Math.abs(y-box.y)<17&&Math.abs(x-box.x)<half+box.half+8))return null;
+  if(overview&&occupied.some(([ox,oy])=>Math.abs(y-oy)<15&&Math.abs(x-ox)<half+9))return null;
   context.lineWidth=bold?3.8:3.1;
   context.lineJoin='round';
   context.strokeStyle='#112932';
@@ -125,17 +129,23 @@ function drawNorthernMap(draw,projection,front,layers){
   const place=extent&&layer.topic==='gojoseon'?[124.25,40.45]:layer.labelPoint;
   if(front(place)){
    const [x,y]=projection(place);
-   const box=label(extent?.name||layer.label,x,y,color,true);
-   if(box)northernHits.push({...box,topic:layer.topic,culture:layer.culture});
+   const text=extent===northernExtents.wiman&&overview?'위만조선(고조선)':extent?.name||layer.label;
+   const offsets=overview?[0,-23,23,-39,39]:[0];
+   for(const offset of offsets){
+    const box=label(text,x,y+offset,color,true);
+    if(!box)continue;
+    northernHits.push({...box,topic:layer.topic,culture:layer.culture,extent});
+    break;
+   }
   }
  }
  for(const layer of layers){
   const color=northernColors[layer.topic];
-  if(showAreas&&regionalView&&layer.reach&&front(layer.reach.labelPoint)){
+  if(showAreas&&(regionalView||layer.reach===earlyGojPerspective)&&layer.reach&&front(layer.reach.labelPoint)){
    const box=label(layer.reach.label,...projection(layer.reach.labelPoint),color,layer.reach===earlyGojPerspective);
    if(box)northernHits.push({...box,topic:layer.topic,reach:layer.reach});
   }
-  if(!regionalView&&!routeView&&!comparison)continue;
+  if(overview||!regionalView&&!routeView&&!comparison)continue;
   for(const id of comparison?layer.comparison:layer.sites){
    const place=northernSites[id];
    if(!front(place.geo))continue;
@@ -169,7 +179,7 @@ function pickNorthernFeature(x,y){
  if(hit){
   if(hit.culture)showNorthernCulture(hit.culture);
   else if(hit.reach)showNorthernReach(hit.topic,hit.reach);
-  else if(state.northernView==='yoon')showNorthernExtent(hit.topic);
+  else if(hit.extent)showNorthernExtent(hit.topic);
   else northernSeriesGuide(hit.topic);
   return true;
  }
