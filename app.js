@@ -446,7 +446,7 @@ function showKoreanHistory(){
    safe(id==='gojoseon'?'기원전 5000년 무렵부터':yearText(year))+'</small><strong>'+safe(label)+'</strong><span>'+safe(summary)+'</span></button>';
  }).join('');
  const themes=Object.entries(koreaThemes).map(([id,{title}])=>'<button type="button" data-korea-theme="'+id+'">'+safe(title)+'</button>').join('');
- showPanel('한국사','<div class="modal-actions"><button type="button" data-korean-stop="gojoseon">고조선 · 윤명철 문명권</button><button type="button" data-north-guide="gojoseon">기원전 5000년부터 둘러보기</button></div>'+
+ showPanel('한국사','<div class="modal-actions"><button type="button" data-reign-open data-reign-origin="korea">역대 왕계</button><button type="button" data-korean-stop="gojoseon">고조선 · 윤명철 문명권</button><button type="button" data-north-guide="gojoseon">기원전 5000년부터 둘러보기</button></div>'+
   '<h3>주제별 지도</h3><div class="modal-actions korea-themes">'+themes+'</div>'+
   '<details><summary>고대 동북아의 강역과 교류</summary>'+northernGuideLinks()+'</details>'+
   '<h3>시대별 지도</h3>'+
@@ -548,6 +548,11 @@ function render({center=false,announce=true,locate=null}={}){
  if(!tour)syncYearSlider(date);
  const ice=iceActive();
  $('.ice-tools').hidden=Boolean(tour);
+ const reignButton=$('#open-year-reigns');
+ const reignLabel=koreanReignShortcut(state.year);
+ reignButton.hidden=!(reignLabel&&!tour&&!activeWar());
+ reignButton.textContent=reignLabel;
+ reignButton.setAttribute('aria-label',yearText(state.year)+' 한국 왕계 · '+reignLabel);
  $('#ice-controls').hidden=!ice;
  $('#baikal-hypothesis').hidden=state.icePlace!=='northeast'||state.year<-14000;
  renderCultureControls();
@@ -1136,6 +1141,16 @@ document.addEventListener('click',e=>{
  if(d.warFilms)showWarFilms(d.warFilms);
  if('gojoseon' in d)northernSeriesGuide('gojoseon');
  if('koreanHistory' in d)showKoreanHistory();
+ if('reignOpen' in d){
+  const panel=button.closest('.reign-panel');
+  const year=panel?Number(panel.dataset.reignYear):d.reignOrigin==='timeline'?timeline.year:state.year;
+  showKoreanReigns(year,{groupId:d.reignOpen,back:panel?.dataset.reignBackTo||d.reignOrigin});
+ }
+ if('reignBack' in d){
+  if(button.closest('.reign-panel').dataset.reignBackTo==='timeline')showParallelTimeline({...timeline});
+  else showKoreanHistory();
+ }
+ if('reignMap' in d)visitKoreanReign(d.reignGroup,Number(d.reignMap));
  if(d.koreanStop)visitKoreanHistory(d.koreanStop);
  if(d.koreaTheme)showKoreaTheme(d.koreaTheme);
  if(d.koreaMap){
@@ -1300,6 +1315,16 @@ else if(Object.hasOwn(regionalExplore,linkedRegion)||Object.hasOwn(culturalRegio
  render({announce:false});
  if(atlasParams.get('view')==='cultures')window.addEventListener('DOMContentLoaded',showCultureIndex,{once:true});
 }
+dialog.addEventListener('change',event=>{
+ if(event.target.id!=='reign-group')return;
+ const panel=event.target.closest('.reign-panel');
+ showKoreanReigns(Number(panel.dataset.reignYear),{groupId:event.target.value,back:panel.dataset.reignBackTo});
+ $('#reign-group').focus({preventScroll:true});
+});
+
+if(atlasParams.has('reigns'))window.addEventListener('DOMContentLoaded',()=>
+ showKoreanReigns(state.year,{groupId:atlasParams.get('reigns')}),{once:true});
+
 const linkedMediaRegion=atlasParams.get('watch');
 const linkedJourney=atlasParams.get('journey');
 if(linkedJourney&&Object.hasOwn(mediaJourneys,linkedJourney)){

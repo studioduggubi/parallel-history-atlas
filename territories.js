@@ -117,7 +117,7 @@ function showTerritoryDetail(entry,{films=false,branches=false}={}){
  if(films){showContextMedia(historyDetail,true);return;}
  const label=Number.isInteger(territoryState.era)?' · '+territoryDate(territoryState.era)+' 경계 자료':'';
  showPanel(title,'<p class="card-label">'+safe(yearText(state.year)+label)+'</p>'+branchEntry()+
-  entityHistoryMarkup(history,history?'':coverage,history?'존속 시기':'지도 자료에 나타나는 시기')+
+  koreanPolityReigns(key,state.year)+entityHistoryMarkup(history,history?'':coverage,history?'존속 시기':'지도 자료에 나타나는 시기')+
   (!history&&coverage?'<p class="entity-history-note">경계 자료에 기록된 연도 범위입니다. 실제 건국·소멸 시기는 자료마다 다를 수 있어요.</p>':'')+
   (detail?'<p>'+safe(detail)+'</p>':'')+
   timelinePolityMarkup(key,state.year)+

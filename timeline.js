@@ -75,6 +75,7 @@ function timelineControls(){
   '<form id="timeline-find-year" class="timeline-year-form"><label class="sr" for="timeline-year-input">기준 연도</label>'+
   '<input id="timeline-year-input" required placeholder="예: 기원전 428"><button type="submit">이동</button>'+
   '<button type="button" id="timeline-exact" aria-pressed="false" title="공통 축의 표시 단위">연도별</button></form>'+
+  '<button type="button" class="timeline-reigns" data-reign-open data-reign-origin="timeline" hidden></button>'+
   '<details class="timeline-link-index" hidden><summary></summary><div id="timeline-link-list"></div></details></div>'+
   '<div id="timeline-trail"></div>'+
   '<details class="timeline-credits"><summary>사진·삽화 출처</summary><div id="timeline-credits"></div></details></div>';
@@ -316,6 +317,13 @@ function renderTimeline({scroll=false,focus=false}={}){
  }
  $('#timeline-year-input').value=timeline.year<0?'기원전 '+Math.abs(timeline.year):timeline.year;
  const tools=$('.timeline-tools');
+ const reignButton=tools.querySelector('.timeline-reigns');
+ const hasKorea=timeline.paired?[timeline.left,timeline.right].includes('korea'):
+  timeline.track==='korea'||timeline.track==='world'||timeline.comparison;
+ const reignLabel=koreanReignShortcut(timeline.year);
+ reignButton.hidden=!hasKorea;
+ reignButton.textContent=reignLabel?'한반도 · '+reignLabel+' ↗':'한반도 왕계 ↗';
+ reignButton.setAttribute('aria-label',yearText(timeline.year)+' 한국 왕계');
  tools.dataset.paired=timeline.paired;
  $('#timeline-left').value=timeline.left;
  const exact=$('#timeline-exact');
