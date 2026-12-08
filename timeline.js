@@ -33,6 +33,16 @@ const timeline = {
  year:null,track:'world',left:'europe',right:'korea',paired:true,exact:false,
  life:false,comparison:false,nearby:false,resume:null
 };
+const timelineConnectionKinds={
+ exchange:'교류',culture:'전파',conflict:'충돌',migration:'강제 이주'
+};
+const timelineConnectionTrack=new Map([
+ ['balhae-nara','east'],['tumu-1449','east'],['war-gallipoli','west'],['pearl','oceania']
+]);
+const timelineLinks=timelineConnections.map(([id,a,b,kind,title,detail,refs])=>({
+ id,a:byId.get(a),b:byId.get(b),kind,title,detail,refs
+})).filter(link=>link.a&&link.b);
+let timelineConnectionReturn=null;
 const timelineRange = year=>year<=-12000?2000:year<=-3000?500:year<0?200:year<1300?100:year<1900?50:10;
 function timelineEraFor(year){
  return timelineEras.findLast(([, ,start])=>start<=year);
@@ -51,7 +61,6 @@ function timelineControls(){
  const regions=timelineLanes.map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('');
  return '<div class="timeline-panel"><nav class="timeline-eras" aria-label="시대 선택">'+tiles+'</nav>'+
   '<div class="timeline-tools">'+
-  '<button type="button" id="timeline-pair" aria-pressed="true">한 줄기 보기</button>'+
   '<div class="timeline-pair-controls" role="group" aria-label="비교할 두 지역">'+
   '<label><span class="sr">왼쪽 지역</span><select id="timeline-left">'+regions+'</select></label>'+
   '<button type="button" id="timeline-swap" aria-label="왼쪽과 오른쪽 지역 바꾸기" title="왼쪽과 오른쪽 지역 바꾸기">⇄</button>'+
@@ -62,9 +71,11 @@ function timelineControls(){
   timelineEras.map(([,label,,year])=>'<option value="'+year+'">'+safe(label)+'</option>').join('')+'</select></label>'+
   '<button type="button" id="timeline-life" aria-pressed="false">생활 장면</button>'+
   '<button type="button" id="timeline-compare" aria-pressed="false">같은 시대 세계</button>'+
+  '<button type="button" id="timeline-pair" aria-pressed="true">한 줄기 보기</button>'+
   '<form id="timeline-find-year" class="timeline-year-form"><label class="sr" for="timeline-year-input">기준 연도</label>'+
   '<input id="timeline-year-input" required placeholder="예: 기원전 428"><button type="submit">이동</button>'+
-  '<button type="button" id="timeline-exact" aria-pressed="false" title="공통 축의 표시 단위">연도별</button></form></div>'+
+  '<button type="button" id="timeline-exact" aria-pressed="false" title="공통 축의 표시 단위">연도별</button></form>'+
+  '<details class="timeline-link-index" hidden><summary></summary><div id="timeline-link-list"></div></details></div>'+
   '<div id="timeline-trail"></div>'+
   '<details class="timeline-credits"><summary>사진·삽화 출처</summary><div id="timeline-credits"></div></details></div>';
 }
@@ -135,7 +146,18 @@ const timelinePosition=year=>year>0?year-1:year;
 const timelineYear=position=>position>=0?position+1:position;
 const timelinePairWidths=[4000,500,100,50,25,10];
 
-function timelinePairEvents(){
+function linksForTimelinePair({life=timeline.life}={}){
+ if(timeline.left===timeline.right)return [];
+ const region=event=>timelineConnectionTrack.get(event.id)||timelineArea.get(event.region);
+ return timelineLinks.flatMap(link=>{
+  if(life&&(!timelineHasLife(link.a.id)||!timelineHasLife(link.b.id)))return [];
+  if(region(link.a)===timeline.left&&region(link.b)===timeline.right)return [{...link,left:link.a,right:link.b}];
+  if(region(link.b)===timeline.left&&region(link.a)===timeline.right)return [{...link,left:link.b,right:link.a}];
+  return [];
+ });
+}
+
+function timelinePairEvents(links){
  const chapters=timelineEras.map(()=>new Map());
  function bandAt(year){
   const index=timelineEras.findLastIndex(([, ,from])=>from<=year);
@@ -149,7 +171,7 @@ function timelinePairEvents(){
   if(!bands.has(center))bands.set(center,{
    from:timelineYear(Math.max(from,center-half)),
    to:timelineYear(Math.min(end,center-half+width-1)),
-   left:[],right:[]
+   left:[],right:[],links:[]
   });
   return bands.get(center);
  }
@@ -161,6 +183,15 @@ function timelinePairEvents(){
   const band=bandAt(event.year);
   if(left)band.left.push(event);
   if(right)band.right.push(event);
+ }
+ for(const link of links){
+  const left=bandAt(link.left.year),right=bandAt(link.right.year);
+  left.links.push({link,left:link.left,right:left===right?link.right:null});
+  left.left=left.left.filter(event=>event!==link.left);
+  left.right=left.right.filter(event=>event!==link.left);
+  right.right=right.right.filter(event=>event!==link.right);
+  right.left=right.left.filter(event=>event!==link.right);
+  if(left!==right)right.links.push({link,left:null,right:link.right});
  }
  const active=bandAt(timeline.year);
  return {active,chapters:chapters.map(bands=>[...bands.values()].sort((a,b)=>a.from-b.from))};
@@ -197,24 +228,80 @@ function timelinePairSide(events,side){
   (more.length?'<details><summary>기록 '+more.length+'개 더</summary>'+more.map(timelinePairCard).join('')+'</details>':'')+'</div>';
 }
 
-function timelinePairMarkup(){
- const {chapters,active}=timelinePairEvents();
+function timelineBridge({link,left,right}){
+ const side=left&&right?'both':left?'left':'right';
+ const other=left?link.right:link.left;
+ const otherYear=yearText(other.year);
+ const direction=other.year>(left??right).year?' ↓':' ↑';
+ return '<div class="timeline-bridge" data-ends="'+side+'" data-kind="'+link.kind+'">'+
+  (left?'<div class="timeline-bridge-left">'+timelinePairCard(left)+'</div>':'')+
+  '<button class="timeline-bridge-button" type="button" data-timeline-link="'+link.id+'" aria-label="'+safe(link.title)+' · 연결 설명">'+
+  '<span>'+timelineConnectionKinds[link.kind]+'</span>'+
+  (side==='both'?'':'<small>'+safe(otherYear)+direction+'</small>')+'</button>'+
+  (right?'<div class="timeline-bridge-right">'+timelinePairCard(right)+'</div>':'')+'</div>';
+}
+
+function timelinePairMarkup(links){
+ const {chapters,active}=timelinePairEvents(links);
  return chapters.map((bands,index)=>{
   if(!bands.length)return '';
   const [id,label]=timelineEras[index];
   return '<section class="timeline-pair-chapter" data-timeline-chapter="'+id+'"><h3>'+label+'</h3>'+
    '<ol class="timeline-pair-spine">'+bands.map(band=>{
     const current=band===active?' aria-current="true"':'';
-    const {from,to,left,right}=band;
+    const {from,to,left,right,links}=band;
+    const ordinary=left.length||right.length||!links.length;
     return '<li class="timeline-pair-band"'+current+' data-pair-from="'+from+'" data-pair-to="'+to+'">'+
      '<div class="timeline-pair-date"><time>'+safe(timelineBandDate(from,to))+'</time></div>'+
-     timelinePairSide(left,'left')+timelinePairSide(right,'right')+'</li>';
+     (links.length?'<div class="timeline-bridge-list">'+links.map(timelineBridge).join('')+'</div>':'')+
+     (ordinary?'<div class="timeline-pair-records">'+timelinePairSide(left,'left')+timelinePairSide(right,'right')+'</div>':'')+'</li>';
    }).join('')+'</ol></section>';
  }).join('');
 }
 
+function showTimelineConnection(link,button=null){
+ timelineConnectionReturn={
+  scroll:dialog.scrollTop,
+  origin:button?.closest('.timeline-bridge')?.closest('.timeline-pair-band')?.dataset.pairFrom,
+  indexOpen:$('.timeline-link-index').open
+ };
+ const endpoint=(event,side)=>{
+  const media=timelineMedia(event);
+  return '<section class="timeline-connection-end"><span>'+safe(timelineLaneLabels.get(timeline[side]))+'</span>'+
+   (media?'<figure><img src="'+safe(media.path)+'" alt="'+safe(media.caption)+'"><figcaption>'+safe(media.kind)+'</figcaption></figure>':'')+
+   '<time>'+safe(dateText(event))+'</time><h3>'+safe(event.title)+'</h3>'+
+   '<button type="button" data-timeline-record="'+safe(event.id)+'" data-timeline-year="'+event.year+'">지도에서 보기 ↗</button>'+
+   (link.left.year===link.right.year?'':'<button type="button" data-timeline-link-year="'+event.year+'">이 연도의 연결 보기</button>')+'</section>';
+ };
+ showPanel('두 지역의 연결','<div class="timeline-connection-detail" data-kind="'+link.kind+'">'+
+  '<button type="button" class="timeline-life-open" data-timeline-link-back="'+link.id+'">‹ 타임라인으로</button>'+
+  '<p class="timeline-connection-kind">'+timelineConnectionKinds[link.kind]+'</p><h3>'+safe(link.title)+'</h3>'+
+  '<p>'+safe(link.detail)+'</p>'+
+  '<div class="timeline-connection-ends">'+endpoint(link.left,'left')+endpoint(link.right,'right')+'</div>'+
+  '<div class="modal-actions">'+link.refs.map(ref=>sourceLink(timelineConnectionSources[ref])).join('')+'</div></div>');
+}
+
+function returnFromTimelineConnection(id){
+ const {scroll,origin,indexOpen}=timelineConnectionReturn;
+ showPanel('타임라인',timelineControls());
+ renderTimeline();
+ $('.timeline-link-index').open=indexOpen;
+ dialog.scrollTop=scroll;
+ const buttons=[...document.querySelectorAll('[data-timeline-link]')];
+ const button=buttons.find(el=>el.dataset.timelineLink===id&&el.closest('.timeline-pair-band')?.dataset.pairFrom===origin);
+ button?.focus({preventScroll:true});
+ timelineConnectionReturn=null;
+}
+
 function renderTimeline({scroll=false,focus=false}={}){
  const nodes=timeline.paired?[]:timelineTrailEvents();
+ const links=timeline.paired?linksForTimelinePair():[];
+ const indexLinks=timeline.paired&&timeline.life?linksForTimelinePair({life:false}):links;
+ const index=$('.timeline-link-index');
+ index.hidden=!indexLinks.length;
+ index.querySelector('summary').textContent='연결 '+indexLinks.length+'개';
+ $('#timeline-link-list').innerHTML=indexLinks.map(link=>
+  '<button type="button" data-timeline-link="'+link.id+'">'+safe(link.title)+'</button>').join('');
  const era=timelineEraFor(timeline.year);
  const eraNav=$('.timeline-eras');
  for(const button of eraNav.querySelectorAll('[data-timeline-era]')){
@@ -243,7 +330,7 @@ function renderTimeline({scroll=false,focus=false}={}){
  },null);
  if(timeline.paired){
   $('#timeline-trail').className='timeline-pair-trail';
-  $('#timeline-trail').innerHTML=timelinePairMarkup();
+  $('#timeline-trail').innerHTML=timelinePairMarkup(links);
  }else if(timeline.comparison){
   $('#timeline-trail').className='';
   const span=timelineRange(timeline.year)*(timeline.nearby?4:1);
@@ -338,9 +425,23 @@ dialog.addEventListener('click',event=>{
   showParallelTimeline({year:Number(data.timelineLifeYear),paired:false,life:true,comparison:true,nearby:false,scroll:true});
   return;
  }
- if(!button.closest('.timeline-panel'))return;
+ if(data.timelineLinkBack){
+  returnFromTimelineConnection(data.timelineLinkBack);
+  return;
+ }
+ if(data.timelineLinkYear){
+  showParallelTimeline({year:Number(data.timelineLinkYear),life:false});
+  timelineConnectionReturn=null;
+  return;
+ }
+ if(!button.closest('.timeline-panel,.timeline-connection-detail'))return;
  if(data.timelineRecord){
   visitTimelineRecord(byId.get(data.timelineRecord),Number(data.timelineYear));
+  return;
+ }
+ if(data.timelineLink){
+  const link=linksForTimelinePair({life:false}).find(item=>item.id===data.timelineLink);
+  if(link)showTimelineConnection(link,button);
   return;
  }
  if(data.timelineEra){
@@ -419,4 +520,10 @@ if(atlasParams.get('timeline')==='1')window.addEventListener('DOMContentLoaded',
   life:atlasParams.get('life')==='1',
   comparison:comparison&&!paired
  });
+ const requested=atlasParams.get('link');
+ const linked=requested&&paired&&linksForTimelinePair({life:false}).find(link=>link.id===requested);
+ if(linked){
+  // Let the timeline settle so Back returns to the selected year.
+  requestAnimationFrame(()=>showTimelineConnection(linked));
+ }
 },{once:true});
