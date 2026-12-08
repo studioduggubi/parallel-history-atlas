@@ -110,7 +110,8 @@ function showTerritoryDetail(entry,{films=false,branches=false}={}){
   entry.name==='Swiss Confederation'&&state.year<1798?'Old Swiss Confederacy':
   entry.name==='Later Zhou'&&state.year<0?'Eastern Zhou':entry.name;
  const coverage=territoryCoverage(entry,territoryState.era);
- historyDetail={polity:entry.name,title,year:state.year,detail,region,records,photo:profile?.photo,article,
+ const portrait=eastPortraitForPolity(entry.name,title,state.year);
+ historyDetail={polity:entry.name,territoryEntry:entry,title,year:state.year,detail,region,records,photo:profile?.photo,article,
   history,artifact:history?.artifact,historyGuide:!history,period:coverage,snapshot:territoryState.era,
   wikidata:polityWikidataIds[territoryNameIds.get(entry.name)]};
  closeTerritory();
@@ -120,7 +121,8 @@ function showTerritoryDetail(entry,{films=false,branches=false}={}){
   koreanPolityReigns(key,state.year)+entityHistoryMarkup(history,history?'':coverage,history?'존속 시기':'지도 자료에 나타나는 시기')+
   (!history&&coverage?'<p class="entity-history-note">경계 자료에 기록된 연도 범위입니다. 실제 건국·소멸 시기는 자료마다 다를 수 있어요.</p>':'')+
   (detail?'<p>'+safe(detail)+'</p>':'')+
-  timelinePolityMarkup(key,state.year)+
+  eastPortraitPolityPreview(portrait,state.year)+
+  ((portrait&&eastPortraits[portrait].from<=state.year&&state.year<=eastPortraits[portrait].to)?'':timelinePolityMarkup(key,state.year))+
   '<div class="polity-photos">'+detailPhotoMarkup({polity:entry.name,artifact:history?.artifact,photo:profile?.photo,article,query:article+' history'})+'</div>'+
   contextualActions(history?'':'AI로 역사 흐름 보기')+
   (records.length?'<div class="record-list">'+records.map(event=>record(event)).join('')+'</div>':'')+

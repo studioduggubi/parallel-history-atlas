@@ -1299,6 +1299,56 @@ body.touring button.ask-launcher { bottom:128px; }
 .reign-contemporary button span { font-size:.73rem; font-weight:650; }
 .reign-contemporary button strong { font-size:.91rem; }
 #dialog-body .reign-note { color:#4e6253; font-size:.8rem; margin:8px 0 12px; }
+
+/* East Asian people and daily life, displayed as two parallel museum plates. */
+.ice-tools #open-east-portraits { color:#f3e5be; background:#243e3a; border-color:#9baa87; }
+#dialog:has(.east-portraits) { width:min(1000px,calc(100% - 24px)); max-height:91dvh; background:#f4eddf; color:#252f28; }
+#dialog:has(.east-portraits) .dialog-head { position:sticky; top:0; z-index:2; background:#e8ddc7; border-color:#c9bca1; }
+#dialog-body:has(.east-portraits) { padding:14px 16px 18px; }
+#dialog-body .east-portraits-intro { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 9px; font-size:.85rem; color:#465750; margin:0 0 8px; }
+.east-portraits-intro strong { font-size:.77rem; white-space:nowrap; color:#644b31; }
+.east-portrait-tools { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:9px; }
+.east-portrait-tools button { background:#fdf8ec; color:#344d40; border-color:#ccbda0; font-size:.78rem; min-height:36px; padding:5px 8px; }
+.east-portrait-tools button:last-child[data-portrait-return] { margin-left:auto; }
+.east-portrait-selects,.east-portrait-figures { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(7px,2vw,16px); }
+.east-portrait-selects { margin-bottom:8px; }
+.east-portrait-selects label { min-width:0; color:#385447; font-size:.76rem; font-weight:700; display:block; }
+.east-portrait-selects select { display:block; appearance:auto; width:100%; min-width:0; border:1px solid #b2bba4; margin-top:3px; min-height:44px; padding:5px 8px; border-radius:8px; background:#fbf9ef; color:#233d32; font:inherit; font-size:1rem; }
+.east-portrait-card { min-width:0; display:flex; flex-direction:column; border:1px solid #c9bd9f; border-radius:10px; background:#faf5e7; overflow:hidden; }
+.east-portrait-card figure { position:relative; margin:0; background:#ddd3ba; }
+.east-portrait-card img { display:block; width:100%; height:auto; aspect-ratio:3/2; object-fit:cover; }
+.east-portrait-card figcaption { position:absolute; left:5px; bottom:5px; width:max-content; max-width:calc(100% - 10px); border-radius:4px; padding:2px 5px; background:#272e27; color:#fff1d9; font-size:.67rem; }
+.east-portrait-text { padding:clamp(8px,1.6vw,16px); flex:1; display:flex; flex-direction:column; min-width:0; word-break:keep-all; overflow-wrap:anywhere; }
+#dialog-body .east-portrait-era { color:#714b2e; font-weight:650; font-size:.75rem; margin:0 0 2px; }
+#dialog-body .east-portrait-text h3 { margin:0 0 3px; font-size:clamp(1rem,3.7vw,1.4rem); color:#273c30; }
+#dialog-body .east-portrait-role { margin:0 0 9px; color:#465549; font-size:.83rem; line-height:1.35; }
+.east-portrait-card dl { margin:0 0 8px; font-size:.88rem; line-height:1.58; }
+.east-portrait-card dl div { border-top:1px solid #e4d8bc; padding:6px 0; }
+.east-portrait-card dt { color:#56705c; font-weight:700; font-size:.74rem; }
+.east-portrait-card dd { margin:2px 0 0; color:#35372e; }
+.east-portrait-card details { margin:auto 0 6px; padding:5px 0; border:0; font-size:.78rem; }
+.east-portrait-card details a { display:block; margin-top:6px; color:#245647; }
+.east-portrait-map { width:100%; min-height:42px; background:#e1eadc; border-color:#adc1ae; color:#254635; font-size:.83rem; padding-inline:4px; }
+.east-portrait-comparison { margin:0 0 9px; padding:8px 10px; border-left:3px solid #698873; border-radius:4px; background:#e6ebdd; color:#30483a; font-size:.87rem; line-height:1.5; word-break:keep-all; }
+.east-portrait-tools button[aria-pressed="true"] { background:#344e40; color:#fff8e5; border-color:#344e40; }
+.east-portrait-gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:10px; }
+.east-portrait-gallery button { display:flex; flex-direction:column; align-items:flex-start; min-width:0; padding:0 0 8px; overflow:hidden; background:#faf5e7; color:#2d4237; border:1px solid #c9bd9f; text-align:left; }
+.east-portrait-gallery img { display:block; width:100%; height:auto; aspect-ratio:3/2; object-fit:cover; }
+.east-portrait-gallery button strong,.east-portrait-gallery button small { margin:4px 8px 0; word-break:keep-all; overflow-wrap:anywhere; }
+.east-portrait-gallery button small { color:#684b36; }
+#dialog-body .east-portrait-note { margin:8px 0 0; font-size:.78rem; line-height:1.55; color:#645745; word-break:keep-all; }
+.east-portrait-preview { margin:12px 0; background:#f3eade; border:1px solid #c9bd9f; border-radius:9px; overflow:hidden; }
+.east-portrait-preview button { width:100%; display:block; padding:0; border:0; position:relative; border-radius:0; }
+.east-portrait-preview img { width:100%; height:auto; aspect-ratio:3/2; max-height:370px; display:block; object-fit:cover; }
+.east-portrait-preview button span { position:absolute; right:7px; bottom:7px; background:#213a32; color:#fcf4e4; padding:6px 8px; border-radius:5px; font-size:.83rem; }
+.east-portrait-preview figcaption { padding:6px 9px; color:#4a4938; font-size:.78rem; }
+@media (max-width:570px) {
+ #dialog:has(.east-portraits) { width:calc(100% - 16px); }
+ #dialog-body:has(.east-portraits) { padding-inline:9px; }
+ .east-portrait-card dl { font-size:.8rem; }
+ .east-portrait-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+ .east-portrait-tools button:last-child[data-portrait-return] { margin-left:0; }
+}
 .reign-picker { display:flex; align-items:center; gap:10px; font-size:.87rem; font-weight:750; margin-top:10px; }
 .reign-picker select { flex:1 1 auto; min-width:0; min-height:44px; font:inherit; font-size:16px; padding:6px 9px; }
 .reign-list { margin:12px 0 16px 7px; padding:0 0 0 12px; border-left:2px solid #b7ad83; list-style:none; }

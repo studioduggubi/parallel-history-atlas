@@ -261,6 +261,7 @@ function showNorthernCulture(culture){
   timelineSceneMarkup(culture.event)+renderArtifact(culture.artifact)+'<p>'+safe(culture.summary)+'</p>'+
   '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button>'+
   '<button type="button" data-north-guide="gojoseon">홍산문화에서 고조선까지</button>'+
+  (culture.event==='hongshan-jade'?eastPortraitEntry('hongshan','northern-culture','생활 그림 비교'):'')+
   '<button type="button" data-culture-index>같은 시대 세계 문화</button></div>'+
   northernReferences(culture.sources));
 }
@@ -275,6 +276,7 @@ function showNorthernReach(topic,reach){
  showPanel(reach.name,'<p class="card-label">'+safe(reach.period)+'</p>'+
   renderArtifact(topic==='gojoseon'&&!early?'dagger':null)+'<p>'+safe(reach.summary)+'</p>'+
   '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button>'+links+
+  (eastPortraitId(topic)?eastPortraitEntry(topic,'influence:'+topic,'생활 그림 비교'):'')+
   '<button type="button" data-detail-ask>이 기록 질문</button>'+
   '<button type="button" data-north-guide="'+topic+'">시대별 기록</button></div>'+northernReferences(reach.sources));
 }
@@ -288,6 +290,7 @@ function showNorthernExtent(topic){
   entityHistoryMarkup(history,'','존속 시기')+
   renderArtifact(topic==='gojoseon'?'dagger':topic==='buyeo'?'songhua':null)+'<p>'+safe(extent.summary)+'</p>'+
   '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button>'+
+  (eastPortraitId(topic)?eastPortraitEntry(topic,'extent:'+topic,'생활 그림 비교'):'')+
   '<button type="button" data-detail-ask>이 기록 질문</button>'+
   '<button type="button" data-north-guide="'+topic+'">시대별 기록</button>'+
   (showNorthernOverview()&&topic!=='buyeo'?'<button type="button" data-north-topic="'+topic+'" data-north-year="'+state.year+'">문명권 자세히 보기</button>':'')+
@@ -300,10 +303,11 @@ function showNorthernSite(id){
  const place=northernSites[id];
  const cultureRecord=northernCultureAt(state.year);
  const topic=state.northernTopic&&northernGuides[state.northernTopic]?state.northernTopic:null;
+ const portrait=id==='easternMohe'||id==='lowerAmur'?'malgal':null;
  historyDetail={title:place.name,id:cultureRecord?.event,topic,year:state.year,detail:place.detail};
  showPanel(place.name,renderArtifact(place.artifact||(id==='jilin'?'songhua':null))+'<p>'+safe(place.detail)+'</p><p>'+sourceLink(sources[place.source])+
   (place.compare?' · '+sourceLink(sources[place.compare]):'')+'</p>'+
-  '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button></div>');
+  '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button>'+ (portrait?eastPortraitEntry(portrait,'north:'+id,'말갈 생활 그림'):'')+'</div>');
 }
 function showRegions(){
  const focused=Object.entries(regionalExplore).map(([id,info])=>
@@ -324,7 +328,8 @@ function showRegionalTimeline(key){
  showPanel(regionById.get(key).label,'<p class="card-label">'+safe(yearText(state.year))+' · 전체 연표 '+items.length+'개 기록</p>'+
   '<div class="modal-actions"><button type="button" data-focus-region="'+key+'">이 연도의 지역 지도 보기</button>'+
   '<button type="button" data-region-chooser>대륙 다시 고르기</button>'+
-  (culturalRegions[key]?'<button type="button" data-culture-region="'+key+'">문화와 유적</button>':'')+'</div>'+chapters);
+  (culturalRegions[key]?'<button type="button" data-culture-region="'+key+'">문화와 유적</button>':'')+
+  (key==='east'?eastPortraitEntry('','east'):'')+'</div>'+chapters);
 }
 const chapterAt=year=>chapters.findLast(chapter=>chapter.from<=year);
 const currentChapter=()=>chapterAt(state.year);
@@ -446,7 +451,7 @@ function showKoreanHistory(){
    safe(id==='gojoseon'?'기원전 5000년 무렵부터':yearText(year))+'</small><strong>'+safe(label)+'</strong><span>'+safe(summary)+'</span></button>';
  }).join('');
  const themes=Object.entries(koreaThemes).map(([id,{title}])=>'<button type="button" data-korea-theme="'+id+'">'+safe(title)+'</button>').join('');
- showPanel('한국사','<div class="modal-actions"><button type="button" data-reign-open data-reign-origin="korea">역대 왕계</button><button type="button" data-korean-stop="gojoseon">고조선 · 윤명철 문명권</button><button type="button" data-north-guide="gojoseon">기원전 5000년부터 둘러보기</button></div>'+
+ showPanel('한국사','<div class="modal-actions"><button type="button" data-reign-open data-reign-origin="korea">역대 왕계</button><button type="button" data-korean-stop="gojoseon">고조선 · 윤명철 문명권</button><button type="button" data-north-guide="gojoseon">기원전 5000년부터 둘러보기</button>'+eastPortraitEntry('','korea')+'</div>'+
   '<h3>주제별 지도</h3><div class="modal-actions korea-themes">'+themes+'</div>'+
   '<details><summary>고대 동북아의 강역과 교류</summary>'+northernGuideLinks()+'</details>'+
   '<h3>시대별 지도</h3>'+
@@ -475,7 +480,7 @@ function showKoreaTheme(id){
   id==='gando'?'<p>변경의 경계 협상과 한인 이주·독립운동을 시간순으로 봅니다. 점은 기록에 나온 장소나 일대를 나타냅니다.</p>':'';
  const records=theme.ids.map(id=>byId.get(id)).filter(Boolean).sort((a,b)=>a.year-b.year);
  showPanel(theme.title,note+'<div class="modal-actions"><button type="button" data-korea-map="'+id+'">지도에서 보기</button>'+
-  '<button type="button" data-korean-history>한국사 전체</button></div><div class="record-list">'+
+  '<button type="button" data-korean-history>한국사 전체</button>'+eastPortraitEntry(id==='north'?'balhae':id==='kingdoms'?'baekje':'','theme:'+id)+'</div><div class="record-list">'+
   records.map(event=>'<button type="button" class="record" data-korea-map="'+id+'" data-korea-record="'+event.id+'">'+
    '<time>'+safe(dateText(event))+'</time><strong>'+safe(event.title)+'</strong></button>').join('')+'</div>');
 }
@@ -548,6 +553,7 @@ function render({center=false,announce=true,locate=null}={}){
  if(!tour)syncYearSlider(date);
  const ice=iceActive();
  $('.ice-tools').hidden=Boolean(tour);
+ $('#open-east-portraits').hidden=activeWar()||!['east','all'].includes(state.focus);
  const reignButton=$('#open-year-reigns');
  const reignLabel=koreanReignShortcut(state.year);
  reignButton.hidden=!(reignLabel&&!tour&&!activeWar());
@@ -692,11 +698,14 @@ function showEvent(id,track){
  const theme=Object.hasOwn(koreaThemes,state.koreaTheme)&&koreaThemes[state.koreaTheme].ids.includes(id)?state.koreaTheme:
   Object.entries(koreaThemes).find(([,item])=>item.ids.includes(id))?.[0];
  const themeLink=theme?'<button type="button" data-korea-theme="'+theme+'">'+safe(koreaThemes[theme].title)+'</button>':'';
+ const portrait=eastPortraitForRecord(id);
  const scene=timelineSceneMarkup(event.id);
  const photo=detailPhotoMarkup({record:event,query:event.title});
  const description='<p>'+safe(event.detail)+'</p>';
  showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+branchEntry()+
-  timelineRulerDetails(event.id)+(scene?scene+description+photo:photo+description)+contextualActions()+'<div class="modal-actions">'+
+  timelineRulerDetails(event.id)+(scene?scene+description+photo:photo+description)+
+  (portrait?'<div class="modal-actions">'+eastPortraitEntry(portrait,id,'생활 그림 비교')+'</div>':'')+
+  contextualActions()+'<div class="modal-actions">'+
   '<button type="button" data-go-event="'+event.id+'"'+(track?' data-record-track="'+track+'"':'')+'>이 연도로 이동</button>'+
   (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+
   themeLink+timelineLifeLink(event.year)+'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+sourceLink(ref)+'</div>');

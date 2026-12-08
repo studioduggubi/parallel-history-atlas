@@ -69,7 +69,7 @@ function timelineControls(){
   regions+'</select></label>'+
   '<label class="timeline-era-select"><span class="sr">시대로 이동</span><select id="timeline-era-select" aria-label="시대로 이동">'+
   timelineEras.map(([,label,,year])=>'<option value="'+year+'">'+safe(label)+'</option>').join('')+'</select></label>'+
-  '<button type="button" id="timeline-life" aria-pressed="false">생활 장면</button>'+
+  '<button type="button" id="timeline-life" aria-pressed="false">생활 장면</button>'+eastPortraitEntry('','timeline','동아시아 그림')+
   '<button type="button" id="timeline-compare" aria-pressed="false">같은 시대 세계</button>'+
   '<button type="button" id="timeline-pair" aria-pressed="true">한 줄기 보기</button>'+
   '<form id="timeline-find-year" class="timeline-year-form"><label class="sr" for="timeline-year-input">기준 연도</label>'+
