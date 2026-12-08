@@ -20,160 +20,174 @@ const timelineEras = [
  ['modern','현대 세계',1900,1945,'1900년부터']
 ];
 const timelineFeatured = new Set([
- 'hun','ottoman','gut','tawan','tonga-lapaha','timbuktu-sankore','goj-early','gogu-daling','bal-high','jang',
- 'hongshan-jade','borobudur','charl','maya','tumu-1449','ulugh-beg-tables','vijayanagara-1443','melaka-midcentury'
+ 'sapiens-dispersal','sahul-settlement','sahul-north','tianyuan-cave','white','willandra-prints','trangan',
+ 'tepe','giza','uruk','caral','shang','goj','goj-early','rome','jang','maya','aksum','charl','bag',
+ 'three','mongol','tumu-1449','ottoman','gama','col','imjin','fr','us','ganghwa','haiti','cook',
+ 'annex','march','mexico','indo','partition','six25','ghana2','apollo','wall','april','june','han-kang','winter26'
 ]);
-const timelineTopicIcons = new Set(['state','war','trade','knowledge','rights','society','science']);
-const timeline = {year:null,width:null,mobilePeriod:1,resume:null};
 const timelineLaneLabels = new Map(timelineLanes.map(([id,label])=>[id,label]));
 const timelineArea = new Map(timelineLanes.flatMap(([id,,areas])=>areas.map(area=>[area,id])));
-const timelineRecords = new Map(timelineLanes.map(([id])=>[id,[]]));
-for(const event of byId.values()){
- const primary=timelineArea.get(event.region);
- const lanes=new Set([primary,...(timelineRelatedRegions[event.id]||[])]);
- for(const id of lanes)timelineRecords.get(id)?.push(event);
+const timelineEvents = [...byId.values()].filter(event=>startYear<=event.year&&event.year<=endYear)
+ .sort((a,b)=>a.year-b.year);
+const timeline = {year:null,track:'world',life:false,comparison:false,nearby:false,resume:null};
+const timelineRange = year=>year<=-12000?2000:year<=-3000?500:year<0?200:year<1300?100:year<1900?50:10;
+function timelineEraFor(year){
+ return timelineEras.findLast(([, ,start])=>start<=year);
 }
-
-// Use consecutive positions across the transition from 1 BCE to 1 CE.
-const timelinePosition=year=>year>0?year-1:year;
-const timelineYear=position=>position>=0?position+1:position;
-const timelineLimit=position=>Math.max(startYear,Math.min(timelinePosition(endYear),position));
-const timelineWidth=year=>year<=-12000?2000:year<=-3000?500:year<0?200:year<1300?100:year<1900?50:10;
-const timelineEraAt=year=>timelineEras.findLast(([, ,start])=>start<=year);
-function timelineRangeText(from,to){
- if(from===to)return yearText(from);
- if(to<0)return '기원전 '+count.format(-from)+'–'+count.format(-to)+'년';
- if(from>0)return from+'–'+to+'년';
- return yearText(from)+'–'+yearText(to);
+function timelineHasLife(id){
+ return Object.hasOwn(timelineScenes,id)||Object.hasOwn(timelineArchivePhotos,id);
 }
-function timelinePeriods(){
- const from=timelinePosition(timeline.year)-Math.floor(timeline.width/2);
- return [-1,0,1].map(offset=>{
-  const first=from+offset*timeline.width;
-  const last=first+timeline.width-1;
-  return first>timelinePosition(endYear)||last<startYear?null:[timelineYear(timelineLimit(first)),timelineYear(timelineLimit(last))];
- });
+function timelineEventTracks(event){
+ return [timelineArea.get(event.region),...(timelineRelatedRegions[event.id]||[])];
 }
 function timelineControls(){
  const tiles=timelineEras.map(([id,label,,year,date])=>
   '<button class="timeline-era-button" type="button" data-timeline-era="'+year+'">'+
   '<img src="assets/timeline/'+id+'.webp" width="512" height="512" alt="" decoding="async">'+
   '<span><strong>'+label+'</strong><small>'+date+'</small></span></button>').join('');
- const widths=[10,20,50,100,200,500,1000,2000,5000].map(width=>
-  '<option value="'+width+'">한 칸 '+count.format(width)+'년</option>').join('');
  return '<div class="timeline-panel"><nav class="timeline-eras" aria-label="시대 선택">'+tiles+'</nav>'+
   '<div class="timeline-tools">'+
-  '<div class="timeline-step" aria-label="기준 연도 이동"><button type="button" data-timeline-step="-1" aria-label="이전 구간">‹</button>'+
-  '<output id="timeline-current" aria-live="polite"></output><button type="button" data-timeline-step="1" aria-label="다음 구간">›</button></div>'+
+  '<label class="timeline-track"><span class="sr">문화권 줄기</span><select id="timeline-track"><option value="world">세계의 흐름</option>'+
+  timelineLanes.map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('')+'</select></label>'+
+  '<label class="timeline-era-select"><span class="sr">시대로 이동</span><select id="timeline-era-select" aria-label="시대로 이동">'+
+  timelineEras.map(([,label,,year])=>'<option value="'+year+'">'+safe(label)+'</option>').join('')+'</select></label>'+
+  '<button type="button" id="timeline-life" aria-pressed="false">생활 장면</button>'+
+  '<button type="button" id="timeline-compare" aria-pressed="false">같은 시대 세계</button>'+
   '<form id="timeline-find-year" class="timeline-year-form"><label class="sr" for="timeline-year-input">기준 연도</label>'+
-  '<input id="timeline-year-input" required placeholder="예: 기원전 428"><button type="submit">이동</button></form>'+
-  '<label class="timeline-width"><span class="sr">한 칸의 기간</span><select id="timeline-width">'+widths+'</select></label></div>'+
-  '<div class="timeline-board"><div id="timeline-ruler" class="timeline-ruler" role="group" aria-label="공통 시간축"></div>'+
-  '<div id="timeline-rows"></div></div>'+
+  '<input id="timeline-year-input" required placeholder="예: 기원전 428"><button type="submit">이동</button></form></div>'+
+  '<div id="timeline-trail"></div>'+
   '<details class="timeline-credits"><summary>사진·삽화 출처</summary><div id="timeline-credits"></div></details></div>';
 }
-function timelineEntries(lane,range){
- if(!range)return [];
- const [from,to]=range;
- const middle=(timelinePosition(from)+timelinePosition(to))/2;
- return timelineRecords.get(lane).flatMap(event=>{
-  if(event.year>=from&&event.year<=to)return [{event,year:event.year}];
-  const period=cultureById.get(event.id);
-  if(!period||period.from>to||period.to<from)return [];
-  const year=Math.max(from,period.from,Math.min(timeline.year,to,period.to));
-  return [{event,year,continuing:true}];
- }).sort((a,b)=>{
-  const rank=entry=>Object.hasOwn(timelineScenes,entry.event.id)||Object.hasOwn(timelineArchivePhotos,entry.event.id)
-   ?0:timelineFeatured.has(entry.event.id)?1:entry.continuing?3:2;
-  return rank(a)-rank(b)||Math.abs(timelinePosition(a.year)-middle)-Math.abs(timelinePosition(b.year)-middle);
- });
-}
-function timelineCard({event,year,continuing},lane){
+function timelineMedia(event){
+ const scene=timelineScenes[event.id];
  const artifact=artifactByEvent[event.id]||cultureById.get(event.id)?.artifact;
  const photo=Object.hasOwn(artifactPhotos,artifact)?artifactPhotos[artifact]:null;
- const scene=timelineScenes[event.id];
  const archive=Object.hasOwn(timelineArchivePhotos,event.id);
- const topic=timelineTopicIcons.has(event.topic)?event.topic:'global';
- const path=scene?'assets/timeline/scene-'+scene[0]+'.webp':photo?.[0]||'assets/timeline/topic-'+topic+'.webp';
- const caption=scene?.[1]||photo?.[1]||'';
- const kind=scene?'AI 복원 삽화':archive?'당시 사진':photo?'관련 자료':'';
- const fullDate=dateText(event);
- const date=safe(/^\d{1,2}월/.test(fullDate)?yearText(event.year)+' · '+fullDate:fullDate.split(' · ')[0]);
- const linked=timelineRelatedRegions[event.id]?.filter(id=>id!==lane).map(id=>timelineLaneLabels.get(id));
- return '<button type="button" class="timeline-event'+(scene||archive?' timeline-event-scene':'')+
-  '" data-timeline-record="'+safe(event.id)+'" data-timeline-year="'+year+'"'+
-  (photo?' data-timeline-photo="'+safe(artifact)+'"':'')+
-  ' aria-label="'+safe(event.title)+' · '+safe(fullDate)+(kind?' · '+kind+' · '+safe(caption):'')+' · 지도에서 보기">'+
-  '<span class="timeline-event-image"><img loading="lazy" decoding="async" width="100" height="76" src="'+safe(path)+'" alt="'+safe(caption)+'">'+
-  (scene||archive?'<small>'+kind+'</small>':'')+'</span>'+
-  '<span class="timeline-event-copy"><time>'+date+(continuing?' · 이 구간에도 이어짐':'')+'</time><strong>'+safe(event.title)+'</strong>'+
-  (linked?.length?'<small class="timeline-shared">↔ '+linked.map(safe).join('·')+'</small>':'')+'</span><span class="timeline-arrow" aria-hidden="true">↗</span></button>';
+ if(scene)return {path:'assets/timeline/scene-'+scene[0]+'.webp',caption:scene[1],kind:'AI 복원 삽화',artifact:photo?artifact:null};
+ if(!photo)return null;
+ return {path:photo[0],caption:photo[1],kind:archive?'당시 사진':'관련 자료',artifact};
 }
-function timelineCell(lane,range,index){
- const entries=timelineEntries(lane,range);
- let markup='<span class="timeline-empty">수록된 기록 없음</span>';
- if(entries.length){
-  const byYear=(a,b)=>a.year-b.year;
-  markup=entries.slice(0,2).sort(byYear).map(entry=>timelineCard(entry,lane)).join('');
-  if(entries.length>2){
-   markup+='<details class="timeline-more"><summary>기록 '+(entries.length-2)+'개 더 보기</summary>'+
-    entries.slice(2).sort(byYear).map(entry=>timelineCard(entry,lane)).join('')+'</details>';
-  }
- }
- return '<div class="timeline-cell" data-period="'+index+'">'+(range?markup:'')+'</div>';
+function timelineCard(event,year,active){
+ const media=timelineMedia(event);
+ const date=dateText(event);
+ const displayDate=year!==event.year?'이어진 기록 · '+yearText(year):
+  /^\d{1,2}월/.test(date)?yearText(event.year)+' · '+date:date.split(' · ')[0];
+ const label=timelineLaneLabels.get(timelineArea.get(event.region))||'여러 지역';
+ const activeHeading=active?' aria-current="true"':'';
+ return '<li class="timeline-stop'+(active?' timeline-stop-active':'')+'" data-stop-year="'+year+'"'+activeHeading+'>'+
+  '<time>'+safe(displayDate)+'</time>'+
+  '<article class="timeline-trip'+(media?' timeline-trip-with-photo':'')+'">'+
+  (media?'<figure class="timeline-trip-photo"'+(media.artifact?' data-timeline-photo="'+safe(media.artifact)+'"':'')+'>'+
+   '<img loading="lazy" decoding="async" width="420" height="300" src="'+safe(media.path)+'" alt="'+safe(media.caption)+'">'+
+   '<figcaption><small>'+media.kind+'</small><span>'+safe(media.caption)+'</span></figcaption></figure>':'')+
+  '<div class="timeline-trip-content"><span class="timeline-trip-region">'+safe(label)+'</span><h4>'+safe(event.title)+'</h4>'+
+  (timelineHasLife(event.id)?'<p>'+safe(event.detail)+'</p>':'')+
+  '<div class="timeline-trip-actions"><button type="button" data-timeline-record="'+safe(event.id)+'" data-timeline-year="'+year+'">지도에서 보기 ↗</button>'+
+  (timeline.comparison?'':'<button type="button" data-timeline-peer="'+year+'" aria-label="'+safe(yearText(year))+'에 다른 지역 살펴보기">같은 시대</button>')+
+  '</div></div></article></li>';
 }
-function setTimelineMobilePeriod(index){
- timeline.mobilePeriod=index;
- $('.timeline-board').dataset.activePeriod=index;
- for(const control of document.querySelectorAll('[data-timeline-period]')){
-  control.setAttribute('aria-pressed',Number(control.dataset.timelinePeriod)===index);
+function timelineCompareEvents(){
+ const span=timelineRange(timeline.year)*(timeline.nearby?4:1);
+ const start=timeline.year-Math.floor(span/2);
+ const end=timeline.year+Math.floor(span/2);
+ const nearest=new Map();
+ for(const event of timelineEvents){
+  const period=cultureById.get(event.id);
+  const continuing=event.year<start||event.year>end;
+  if(continuing&&(!period||period.from>timeline.year||period.to<timeline.year))continue;
+  if(timeline.life&&!timelineHasLife(event.id))continue;
+  const track=timelineArea.get(event.region);
+  const year=continuing?timeline.year:event.year;
+  const distance=Math.abs(event.year-timeline.year);
+  const score=(timelineHasLife(event.id)?0:1)*span+(continuing?span/2:distance);
+  if(!nearest.has(track)||score<nearest.get(track).score)nearest.set(track,{event,year,score});
  }
+ return [...nearest.values()].sort((a,b)=>a.year-b.year||a.score-b.score);
 }
-function renderTimeline(){
- const current=timelineEraAt(timeline.year);
- const periods=timelinePeriods();
- for(const button of document.querySelectorAll('[data-timeline-era]')){
-  button.setAttribute('aria-pressed',Number(button.dataset.timelineEra)===current[3]);
+function timelineTrailEvents(){
+ if(timeline.comparison)return timelineCompareEvents();
+ const chosen=timelineEvents.filter(event=>{
+  if(timeline.life)return timelineHasLife(event.id)&&(timeline.track==='world'||timelineEventTracks(event).includes(timeline.track));
+  if(timeline.track!=='world')return timelineEventTracks(event).includes(timeline.track);
+  return timelineHasLife(event.id)||timelineFeatured.has(event.id);
+ });
+ // An exact map record remains reachable in the world highlights.
+ const focused=byId.get(state.id);
+ if(timeline.track==='world'&&!timeline.life&&focused?.year===timeline.year&&!chosen.includes(focused)){
+  chosen.push(focused);
+  chosen.sort((a,b)=>a.year-b.year);
  }
- $('#timeline-current').textContent=yearText(timeline.year);
+ return chosen.map(event=>({event,year:event.year}));
+}
+function renderTimeline({scroll=false,focus=false}={}){
+ const nodes=timelineTrailEvents();
+ const era=timelineEraFor(timeline.year);
+ const eraNav=$('.timeline-eras');
+ for(const button of eraNav.querySelectorAll('[data-timeline-era]')){
+  button.setAttribute('aria-pressed',Number(button.dataset.timelineEra)===era[3]);
+ }
  $('#timeline-year-input').value=timeline.year<0?'기원전 '+Math.abs(timeline.year):timeline.year;
- $('#timeline-width').value=timeline.width;
- $('[data-timeline-step="-1"]').disabled=timeline.year===startYear;
- $('[data-timeline-step="1"]').disabled=timeline.year===endYear;
- $('#timeline-ruler').innerHTML='<span class="timeline-lane-key">지역</span>'+periods.map((range,index)=>
-  '<button type="button" data-timeline-period="'+index+'"'+(range?'':' disabled')+'>'+
-  (range?timelineRangeText(...range):'—')+'</button>').join('');
- $('#timeline-rows').innerHTML=timelineLanes.map(([id,label])=>
-  '<section class="timeline-row" aria-label="'+label+'"><h3>'+label+'</h3>'+periods.map((range,index)=>timelineCell(id,range,index)).join('')+'</section>'
- ).join('');
- const used=[...new Set([...document.querySelectorAll('[data-timeline-photo]')].map(button=>button.dataset.timelinePhoto))];
- $('#timeline-credits').innerHTML='<p>시대 삽화와 사건 유형 표식은 AI로 제작했습니다. AI 복원 삽화의 인물과 구도는 생활상을 보여 주기 위해 재구성했습니다.</p>'+
+ $('#timeline-track').value=timeline.track;
+ $('#timeline-era-select').value=era[3];
+ $('#timeline-life').setAttribute('aria-pressed',timeline.life);
+ const compare=$('#timeline-compare');
+ compare.setAttribute('aria-pressed',timeline.comparison);
+ compare.textContent=timeline.comparison?'긴 줄기 보기':'같은 시대 세계';
+ const closest=nodes.reduce((best,node)=>{
+  if(!best)return node;
+  return Math.abs(node.year-timeline.year)<Math.abs(best.year-timeline.year)?node:best;
+ },null);
+ if(timeline.comparison){
+  const span=timelineRange(timeline.year)*(timeline.nearby?4:1);
+  $('#timeline-trail').innerHTML='<section class="timeline-compare-chapter" tabindex="-1"><h3>'+safe(yearText(timeline.year))+' 무렵의 세계</h3>'+
+   '<p class="timeline-compare-range">기준 연도 앞뒤 '+count.format(Math.floor(span/2))+'년</p>'+
+   (nodes.length?'<ol class="timeline-spine">'+nodes.map(node=>timelineCard(node.event,node.year,node===closest)).join('')+'</ol>':
+    '<p>이 범위에 등록된 기록이 없어요.</p>')+
+   '<button type="button" class="timeline-life-open" id="timeline-nearby" aria-pressed="'+timeline.nearby+'">'+
+   (timeline.nearby?'가까운 시기로 좁히기':'앞뒤 시대까지 넓히기')+'</button></section>';
+ }else{
+  $('#timeline-trail').innerHTML=timelineEras.map(([id,label,from,,date],index)=>{
+   const end=timelineEras[index+1]?.[2]||endYear+1;
+   const chapter=nodes.filter(node=>node.year>=from&&node.year<end);
+   if(!chapter.length)return '';
+   return '<section class="timeline-chapter" data-timeline-chapter="'+id+'"><header>'+
+    '<img src="assets/timeline/'+id+'.webp" width="64" height="55" alt="" loading="lazy">'+
+    '<div><p>'+date+'</p><h3>'+label+'</h3></div></header><ol class="timeline-spine">'+
+    chapter.map(node=>timelineCard(node.event,node.year,node===closest)).join('')+'</ol></section>';
+  }).join('')||'<p class="timeline-no-scenes">이 문화권에는 아직 등록된 생활 장면이 없어요.</p>';
+ }
+ const used=[...new Set([...$('#timeline-trail').querySelectorAll('[data-timeline-photo]')].map(figure=>figure.dataset.timelinePhoto))];
+ $('#timeline-credits').innerHTML='<p>AI 복원 삽화는 알려진 환경과 물건을 토대로 당시 생활을 그린 장면입니다.</p>'+
   used.map(id=>{
    const [,caption,author,original,license,licenseUrl]=artifactPhotos[id];
    return '<p>'+safe(caption)+' · '+sourceLink([author,original])+' · '+sourceLink([license,licenseUrl])+' · 웹 표시용 크기 조정</p>';
   }).join('');
- setTimelineMobilePeriod(periods[timeline.mobilePeriod]?timeline.mobilePeriod:1);
+ requestAnimationFrame(()=>{
+  if(!eraNav.isConnected)return;
+  const chosen=eraNav.querySelector('[aria-pressed="true"]');
+  eraNav.scrollLeft=chosen.offsetLeft-eraNav.clientWidth/2+chosen.offsetWidth/2;
+  if(scroll){
+   const target=timeline.comparison?$('.timeline-compare-chapter'):
+    $('.timeline-stop-active')||$('[data-timeline-chapter="'+era[0]+'"]');
+   if(!target)return;
+   const headingHeight=dialog.querySelector('.dialog-head').offsetHeight;
+   const toolbarHeight=$('.timeline-tools').offsetHeight;
+   const top=target.getBoundingClientRect().top-dialog.getBoundingClientRect().top;
+   dialog.scrollTop+=top-headingHeight-toolbarHeight-17;
+   if(focus)target.focus({preventScroll:true});
+  }
+ });
 }
-function showParallelTimeline(){
+function showParallelTimeline({scroll=true,...options}={}){
  const restored=timeline.resume?.year===state.year&&timeline.resume?.id===state.id;
  if(!restored){
   timeline.year=state.year;
-  timeline.width=timelineWidth(state.year);
-  timeline.mobilePeriod=1;
+  timeline.comparison=false;
+  timeline.nearby=false;
  }
+ Object.assign(timeline,options);
  showPanel('타임라인',timelineControls());
- renderTimeline();
- const rail=$('.timeline-eras');
- requestAnimationFrame(()=>{
-  const chosen=rail.querySelector('[aria-pressed="true"]');
-  if(rail.isConnected&&chosen)rail.scrollLeft=chosen.offsetLeft-rail.clientWidth/2+chosen.offsetWidth/2;
- });
-}
-function setTimelineYear(year,width=timeline.width){
- timeline.year=year;
- timeline.width=width;
- timeline.mobilePeriod=1;
- renderTimeline();
+ renderTimeline({scroll});
 }
 function visitTimelineRecord(event,year){
  const region=areaTrack.get(event.region)?.id||'east';
@@ -192,21 +206,49 @@ function visitTimelineRecord(event,year){
  showExpandedRecord(event.id,{showPhoto:false});
  timeline.resume={year,id:event.id};
 }
-$('#open-parallel-timeline').addEventListener('click',showParallelTimeline);
+$('#open-parallel-timeline').addEventListener('click',()=>showParallelTimeline());
 dialog.addEventListener('click',event=>{
  const button=event.target.closest('button');
- if(!button||!button.closest('.timeline-panel'))return;
+ if(!button)return;
  const data=button.dataset;
- if(data.timelineEra)setTimelineYear(Number(data.timelineEra),timelineWidth(Number(data.timelineEra)));
- if(data.timelineStep){
-  const next=timelineLimit(timelinePosition(timeline.year)+Number(data.timelineStep)*timeline.width);
-  setTimelineYear(timelineYear(next));
+ if(data.timelineLifeYear){
+  showParallelTimeline({year:Number(data.timelineLifeYear),life:true,comparison:true,nearby:false,scroll:true});
+  return;
  }
- if(data.timelinePeriod!==undefined)setTimelineMobilePeriod(Number(data.timelinePeriod));
- if(data.timelineRecord)visitTimelineRecord(byId.get(data.timelineRecord),Number(data.timelineYear));
+ if(!button.closest('.timeline-panel'))return;
+ if(data.timelineRecord){
+  visitTimelineRecord(byId.get(data.timelineRecord),Number(data.timelineYear));
+  return;
+ }
+ if(data.timelineEra){
+  timeline.year=Number(data.timelineEra);
+  renderTimeline({scroll:true});
+ }else if(data.timelinePeer){
+  timeline.year=Number(data.timelinePeer);
+  timeline.comparison=true;
+  timeline.nearby=false;
+  renderTimeline({scroll:true,focus:true});
+ }else if(button.id==='timeline-compare'){
+  timeline.comparison=!timeline.comparison;
+  timeline.nearby=false;
+  renderTimeline({scroll:true});
+ }else if(button.id==='timeline-nearby'){
+  timeline.nearby=!timeline.nearby;
+  renderTimeline({scroll:true,focus:true});
+ }else if(button.id==='timeline-life'){
+  timeline.life=!timeline.life;
+  renderTimeline();
+ }
 });
 dialog.addEventListener('change',event=>{
- if(event.target.id==='timeline-width')setTimelineYear(timeline.year,Number(event.target.value));
+ if(event.target.id==='timeline-track'){
+  timeline.track=event.target.value;
+  timeline.comparison=false;
+  renderTimeline();
+ }else if(event.target.id==='timeline-era-select'){
+  timeline.year=Number(event.target.value);
+  renderTimeline({scroll:true});
+ }
 });
 dialog.addEventListener('input',event=>{
  if(event.target.id==='timeline-year-input')event.target.setCustomValidity('');
@@ -221,6 +263,14 @@ dialog.addEventListener('submit',event=>{
   input.reportValidity();
   return;
  }
- setTimelineYear(year,timelineWidth(year));
+ timeline.year=year;
+ renderTimeline({scroll:true});
 });
-if(atlasParams.get('timeline')==='1')window.addEventListener('DOMContentLoaded',showParallelTimeline,{once:true});
+if(atlasParams.get('timeline')==='1')window.addEventListener('DOMContentLoaded',()=>{
+ const track=atlasParams.get('track');
+ showParallelTimeline({
+  track:timelineLaneLabels.has(track)?track:'world',
+  life:atlasParams.get('life')==='1',
+  comparison:atlasParams.get('compare')==='1'
+ });
+},{once:true});

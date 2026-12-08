@@ -258,7 +258,7 @@ function showNorthernCulture(culture){
  historyDetail={...event,title:culture.name,artifact:culture.artifact,history,period:culture.period};
  showPanel(culture.name,'<p class="card-label">유적 분포 · '+safe(culture.period)+'</p>'+
   entityHistoryMarkup(cultureHistories[culture.event],culture.period,'자료로 보는 시기')+
-  renderArtifact(culture.artifact)+'<p>'+safe(culture.summary)+'</p>'+
+  timelineSceneMarkup(culture.event)+renderArtifact(culture.artifact)+'<p>'+safe(culture.summary)+'</p>'+
   '<div class="modal-actions"><button type="button" data-entity-branches>계보 보기</button>'+
   '<button type="button" data-north-guide="gojoseon">홍산문화에서 고조선까지</button>'+
   '<button type="button" data-culture-index>같은 시대 세계 문화</button></div>'+
@@ -694,7 +694,7 @@ function showEvent(id,track){
   (scene?scene+description+photo:photo+description)+contextualActions()+'<div class="modal-actions">'+
   '<button type="button" data-go-event="'+event.id+'"'+(track?' data-record-track="'+track+'"':'')+'>이 연도로 이동</button>'+
   (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+
-  themeLink+'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+sourceLink(ref)+'</div>');
+  themeLink+timelineLifeLink(event.year)+'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+sourceLink(ref)+'</div>');
 }
 function showRegionStory(key){
  const track=regionById.get(key);

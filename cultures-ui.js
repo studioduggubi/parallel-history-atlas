@@ -59,7 +59,7 @@ function showCultureDetail(id){
   '<div class="modal-actions">'+(active?'<button type="button" data-culture-visit="'+safe(id)+'" data-culture-current>같은 해 지도에서 확대</button>':'')+
   (!active||year!==event.year?cultureDateLink(marker):'')+
   '<button type="button" data-culture-region="'+marker.region+'">지역 문화 목록</button>'+
-  '<button type="button" data-culture-index>같은 시대 세계 문화</button>'+
+  timelineLifeLink(active?year:event.year)+'<button type="button" data-culture-index>같은 시대 세계 문화</button>'+
   '<button type="button" data-save="'+safe(id)+'">'+(saved.has(id)?'저장 취소':'기록 저장')+'</button>'+
   sourceLink(ref)+(history?.sources||[]).filter(item=>item?.[1]!==ref?.[1]).map(sourceLink).join('')+'</div>');
 }
