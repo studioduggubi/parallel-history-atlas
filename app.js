@@ -691,7 +691,7 @@ function showEvent(id,track){
  const photo=detailPhotoMarkup({record:event,query:event.title});
  const description='<p>'+safe(event.detail)+'</p>';
  showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+branchEntry()+
-  (scene?scene+description+photo:photo+description)+contextualActions()+'<div class="modal-actions">'+
+  timelineRulerDetails(event.id)+(scene?scene+description+photo:photo+description)+contextualActions()+'<div class="modal-actions">'+
   '<button type="button" data-go-event="'+event.id+'"'+(track?' data-record-track="'+track+'"':'')+'>이 연도로 이동</button>'+
   (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+
   themeLink+timelineLifeLink(event.year)+'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+sourceLink(ref)+'</div>');

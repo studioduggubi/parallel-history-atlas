@@ -88,6 +88,10 @@ function timelineMedia(event){
  if(!photo)return null;
  return {path:photo[0],caption:photo[1],kind:archive?'당시 사진':'관련 자료',artifact};
 }
+function timelineRulerLabel(id){
+ const rulers=timelineRulers.get(id);
+ return rulers?'<span class="timeline-ruler-tag"><span>당시 통치자</span>'+safe(rulers.label)+'</span>':'';
+}
 function timelineCard(event,year,active){
  const media=timelineMedia(event);
  const date=dateText(event);
@@ -102,6 +106,7 @@ function timelineCard(event,year,active){
    '<img loading="lazy" decoding="async" width="420" height="300" src="'+safe(media.path)+'" alt="'+safe(media.caption)+'">'+
    '<figcaption><small>'+media.kind+'</small><span>'+safe(media.caption)+'</span></figcaption></figure>':'')+
   '<div class="timeline-trip-content"><span class="timeline-trip-region">'+safe(label)+'</span><h4>'+safe(event.title)+'</h4>'+
+  (year===event.year?timelineRulerLabel(event.id):'')+
   (timelineHasLife(event.id)?'<p>'+safe(event.detail)+'</p>':'')+
   '<div class="timeline-trip-actions"><button type="button" data-timeline-record="'+safe(event.id)+'" data-timeline-year="'+year+'">지도에서 보기 ↗</button>'+
   (timeline.comparison?'':'<button type="button" data-timeline-peer="'+year+'" aria-label="'+safe(yearText(year))+'에 다른 지역 살펴보기">같은 시대</button>')+
@@ -208,13 +213,15 @@ function timelinePairCard(event){
  const media=timelineMedia(event);
  const date=dateText(event);
  const shortDate=/^\d{1,2}월/.test(date)?yearText(event.year)+' · '+date:date.split(' · ')[0];
+ const rulers=timelineRulers.get(event.id);
+ const label=[event.title,dateText(event),rulers?.label,'지도에서 보기'].filter(Boolean).join(' · ');
  return '<button type="button" class="timeline-pair-card" data-timeline-record="'+safe(event.id)+
-  '" data-timeline-year="'+event.year+'" aria-label="'+safe(event.title)+' · '+safe(dateText(event))+' · 지도에서 보기">'+
+  '" data-timeline-year="'+event.year+'" aria-label="'+safe(label)+'">'+
   (media?'<span class="timeline-pair-image"><img loading="lazy" decoding="async" width="420" height="300" src="'+
    safe(media.path)+'" alt="'+safe(media.caption)+'"'+(media.artifact?' data-timeline-photo="'+safe(media.artifact)+'"':'')+'>'+
    '<small>'+media.kind+'</small></span>':'')+
   '<span class="timeline-pair-caption"><time>'+safe(shortDate)+'</time><strong>'+safe(event.title)+'</strong>'+
-  '<span aria-hidden="true">지도 ↗</span></span></button>';
+  '<span class="timeline-pair-map" aria-hidden="true">지도 ↗</span>'+timelineRulerLabel(event.id)+'</span></button>';
 }
 
 function timelinePairSide(events,side){
@@ -269,7 +276,7 @@ function showTimelineConnection(link,button=null){
   const media=timelineMedia(event);
   return '<section class="timeline-connection-end"><span>'+safe(timelineLaneLabels.get(timeline[side]))+'</span>'+
    (media?'<figure><img src="'+safe(media.path)+'" alt="'+safe(media.caption)+'"><figcaption>'+safe(media.kind)+'</figcaption></figure>':'')+
-   '<time>'+safe(dateText(event))+'</time><h3>'+safe(event.title)+'</h3>'+
+   '<time>'+safe(dateText(event))+'</time><h3>'+safe(event.title)+'</h3>'+timelineRulerDetails(event.id)+
    '<button type="button" data-timeline-record="'+safe(event.id)+'" data-timeline-year="'+event.year+'">지도에서 보기 ↗</button>'+
    (link.left.year===link.right.year?'':'<button type="button" data-timeline-link-year="'+event.year+'">이 연도의 연결 보기</button>')+'</section>';
  };

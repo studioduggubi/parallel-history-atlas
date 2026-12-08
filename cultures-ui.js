@@ -53,7 +53,7 @@ function showCultureDetail(id){
  const period=historyDateRange(marker.from,marker.to);
  historyDetail={...event,article,artifact:marker.artifact,history,period,historyGuide:!history};
  showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+branchEntry()+
-  entityHistoryMarkup(history,period,'자료로 보는 시기')+
+  timelineRulerDetails(event.id)+entityHistoryMarkup(history,period,'자료로 보는 시기')+
   timelineSceneMarkup(id)+detailPhotoMarkup({record:event,artifact:marker.artifact,article,language:article?'en':'ko',query:article||event.title})+
   '<p>'+safe(event.detail)+'</p>'+routeNote+contextualActions(history?'':'AI로 역사 흐름 보기')+
   '<div class="modal-actions">'+(active?'<button type="button" data-culture-visit="'+safe(id)+'" data-culture-current>같은 해 지도에서 확대</button>':'')+
