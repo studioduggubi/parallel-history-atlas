@@ -23,6 +23,9 @@ function locationOf(eventId) {
  const event=byId.get(eventId);
  return places[eventId] || hubs[event.region];
 }
+function activeTimelineRecord(){
+ return state.timelineRecord?.year===state.year&&state.timelineRecord.id===state.id?state.id:null;
+}
 function scheduleMap(){if(!mapFrame)mapFrame=requestAnimationFrame(drawMap);}
 function mapProjection(){
  const flat=mapState.mode==='flat';
@@ -89,7 +92,8 @@ function drawMap(){
  if(!isRelief&&mapState.scale<2.6)draw(graticule,null,'#e2ece22b',.65);
  const front=point=>flat||d3.geoDistance(point,[mapState.lon,mapState.lat])<Math.PI/2;
  const spotlight=byId.get(state.id);
- const iceRecord=spotlight&&spotlight.id==='glacial-europe';
+ const timelineRecord=activeTimelineRecord();
+ const iceRecord=spotlight&&(spotlight.id==='glacial-europe'||timelineRecord);
  const {rows,currentRoutes}=ice&&!iceRecord?{rows:[],currentRoutes:[]}:visibleMapContent();
  const focusedCultures=state.focus==='med'?'europe':state.focus;
  const activeCultures=culturesAtYear(state.year,focusedCultures==='all'?null:focusedCultures).filter(marker=>
@@ -99,8 +103,8 @@ function drawMap(){
  const hideCulturalRecord=!state.tour&&!war;
  const markers=rows.filter(row=>!(state.koreaTheme&&row.key==='kr'))
   .filter(row=>!(hideCulturalRecord&&cultureIds.has(row.event?.id))||state.id===row.event?.id)
-  .filter(row=>row.key!=='kr'||(!regionalCloseup&&(!cultureEvent||cultureEvent!==row.event?.id)))
-  .filter(row=>overviewTopic!=='gojoseon'||!['goj','goj-early','goj-network','goj-yan-frontier','wiman','goj-war'].includes(row.event?.id)).map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
+  .filter(row=>row.key!=='kr'||row.event?.id===timelineRecord||(!regionalCloseup&&(!cultureEvent||cultureEvent!==row.event?.id)))
+  .filter(row=>overviewTopic!=='gojoseon'||row.event?.id===timelineRecord||!['goj','goj-early','goj-network','goj-yan-frontier','wiman','goj-war'].includes(row.event?.id)).map(row=>({row,geo:row.event?locationOf(row.event.id):hubs[row.key==='kr'?'kr':regionById.get(row.key).areas[0]]}))
   .filter(({row,geo})=>geo&&front(geo)&&(state.focus==='all'||stopAt()||row.key==='kr'||row.event?.id===state.id||d3.geoDistance(focusRegion().center,geo)<=.7));
  const recordPoints=markers.map(({geo})=>projection(geo));
  const rivers=paintAtlasRivers(draw,projection);
@@ -296,6 +300,11 @@ function pick(event){
  const [x,y]=relativePoint(event);
  const distance=([xx,yy])=>Math.hypot(xx-x,yy-y);
  const hit=mapPoints.map(p=>({p,distance:distance([p.x,p.y])})).filter(p=>p.distance<12).sort((a,b)=>a.distance-b.distance)[0];
+ if(hit&&hit.p.id===activeTimelineRecord()){
+  closeTerritory();
+  showExpandedRecord(hit.p.id,{showPhoto:false});
+  return;
+ }
  if(pickKoreaMap(x,y)){
   closeTerritory();
   hideExpandedRecord();
@@ -486,7 +495,12 @@ $('#spin').onclick=()=>toggleSpin(!mapState.spin);
 $('#zoom-in').onclick=()=>zoom(1.35);
 $('#zoom-out').onclick=()=>zoom(1/1.35);
 function centerComparison(id){
- if(id&&cultureById.has(id)){
+ if(id&&id===activeTimelineRecord()){
+  const [lon,lat]=locationOf(id);
+  Object.assign(mapState,{lon,lat,scale:Math.max(focusRegion().scale,3.4)});
+  return;
+ }
+ if(id&&cultureById.has(id)&&places[id]){
   Object.assign(mapState,{lon:places[id][0],lat:places[id][1],scale:mapState.mode==='flat'?7.5:6.4});
   return;
  }

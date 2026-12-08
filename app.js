@@ -687,8 +687,11 @@ function showEvent(id,track){
  const theme=Object.hasOwn(koreaThemes,state.koreaTheme)&&koreaThemes[state.koreaTheme].ids.includes(id)?state.koreaTheme:
   Object.entries(koreaThemes).find(([,item])=>item.ids.includes(id))?.[0];
  const themeLink=theme?'<button type="button" data-korea-theme="'+theme+'">'+safe(koreaThemes[theme].title)+'</button>':'';
+ const scene=timelineSceneMarkup(event.id);
+ const photo=detailPhotoMarkup({record:event,query:event.title});
+ const description='<p>'+safe(event.detail)+'</p>';
  showPanel(event.title,'<p class="card-label">'+safe(label)+' · '+safe(dateText(event))+'</p>'+branchEntry()+
-  detailPhotoMarkup({record:event,query:event.title})+'<p>'+safe(event.detail)+'</p>'+contextualActions()+'<div class="modal-actions">'+
+  (scene?scene+description+photo:photo+description)+contextualActions()+'<div class="modal-actions">'+
   '<button type="button" data-go-event="'+event.id+'"'+(track?' data-record-track="'+track+'"':'')+'>이 연도로 이동</button>'+
   (track?'<button type="button" data-region-timeline="'+track+'">지역 연표로 돌아가기</button>':'')+
   themeLink+'<button type="button" data-save="'+event.id+'">'+(saved.has(event.id)?'저장 취소':'기록 저장')+'</button>'+sourceLink(ref)+'</div>');
